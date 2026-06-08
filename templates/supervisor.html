@@ -1,0 +1,3967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI Dashboard — Supervisor</title>
+<style>
+:root {
+  --bg:       #0d1117;
+  --bg-card:  #161b22;
+  --bg-card2: #21262d;
+  --border:   #30363d;
+  --text:     #c9d1d9;
+  --muted:    #8b949e;
+  --accent:   #58a6ff;
+  --green:    #3fb950;
+  --yellow:   #e3b341;
+  --red:      #f85149;
+  --purple:   #bc8cff;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* NAV */
+nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  height: 56px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-logo { font-size: 16px; font-weight: 700; color: var(--purple); white-space: nowrap; }
+.nav-logo span { color: var(--muted); font-weight: 400; }
+.nav-spacer { flex: 1; }
+.nav-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: background .15s;
+}
+.nav-link:hover { background: var(--bg-card2); color: var(--text); }
+
+/* ── TABS ───────────────────────────────────────────────────────────── */
+.tabs-bar {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky;
+  top: 52px;
+  z-index: 90;
+}
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--purple); border-bottom-color: var(--purple); font-weight: 700; }
+.tab-btn .tab-badge {
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: rgba(136,80,242,.15);
+  color: var(--purple);
+  font-weight: 700;
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: contents; }
+
+main { max-width: 1400px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 32px; }
+
+/* SECTION TITLE */
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.icon-upload { background: rgba(88,166,255,.15); }
+.icon-team   { background: rgba(188,140,255,.15); }
+.icon-metas  { background: rgba(227,179,65,.15); }
+.icon-status { background: rgba(63,185,80,.15); }
+
+/* UPLOAD GRID */
+.upload-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+.upload-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.upload-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.coming-soon {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: rgba(227,179,65,.15);
+  color: var(--yellow);
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+/* DROP ZONE */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(88,166,255,.05);
+}
+.drop-zone.disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+.drop-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.drop-zone.disabled input[type="file"] { pointer-events: none; }
+.drop-icon { font-size: 28px; margin-bottom: 8px; }
+.drop-label { font-size: 13px; color: var(--muted); }
+.drop-label strong { color: var(--text); }
+
+/* UPLOAD STATUS */
+.upload-status { display: none; }
+.upload-status.show { display: block; }
+
+.status-spinner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-card2);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.status-success {
+  padding: 14px;
+  background: rgba(63,185,80,.1);
+  border: 1px solid rgba(63,185,80,.3);
+  border-radius: 8px;
+}
+.status-success .ok-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+.status-success .ok-detail { font-size: 13px; color: var(--text); }
+
+.status-error {
+  padding: 14px;
+  background: rgba(248,81,73,.1);
+  border: 1px solid rgba(248,81,73,.3);
+  border-radius: 8px;
+}
+.status-error .err-label { font-size: 12px; font-weight: 700; color: var(--red); margin-bottom: 4px; }
+.status-error .err-detail { font-size: 13px; color: var(--muted); word-break: break-word; }
+
+.btn-retry {
+  margin-top: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.btn-retry:hover { border-color: var(--text); color: var(--text); }
+
+/* CONFIRM DIALOG */
+.confirm-box {
+  display: none;
+  padding: 14px;
+  background: rgba(227,179,65,.08);
+  border: 1px solid rgba(227,179,65,.3);
+  border-radius: 8px;
+}
+.confirm-box.show { display: block; }
+.confirm-box p { font-size: 13px; color: var(--yellow); margin-bottom: 12px; }
+.confirm-btns { display: flex; gap: 8px; }
+.btn-confirm {
+  background: var(--yellow);
+  color: #0d1117;
+  border: none;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.btn-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* HISTORY LIST */
+.history-list { display: flex; flex-direction: column; gap: 4px; }
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.history-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+/* TEAM SECTION */
+.controls-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.controls-row select, .controls-row input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.controls-row select:focus, .controls-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.controls-spacer { flex: 1; }
+.btn-export {
+  background: var(--bg-card2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all .15s;
+}
+.btn-export:hover { border-color: var(--text); color: var(--text); }
+
+.table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--bg-card2);
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+thead th:hover { color: var(--text); }
+thead th.sort-asc::after  { content: ' ↑'; color: var(--accent); }
+thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+tbody tr {
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .1s;
+}
+tbody tr:hover { background: var(--bg-card2); }
+tbody td { padding: 12px 16px; }
+.td-name { font-weight: 600; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-green  { background: rgba(63,185,80,.15);  color: var(--green); }
+.badge-yellow { background: rgba(227,179,65,.15); color: var(--yellow); }
+.badge-red    { background: rgba(248,81,73,.15);  color: var(--red); }
+.badge-neutral{ background: rgba(139,148,158,.15); color: var(--muted); }
+
+/* STATUS SECTION */
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.status-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+.status-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--accent);
+}
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.status-row:last-child { border-bottom: none; }
+.status-row .label { color: var(--muted); }
+.status-row .value { font-weight: 600; color: var(--text); }
+.status-updated {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.no-data {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ── METAS Y TIPOS SECTION ─────────────────────────────────────────────────── */
+.metas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .metas-grid { grid-template-columns: 1fr; }
+}
+
+.metas-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.metas-panel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tipos sub-panel */
+.tipos-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.tipos-controls select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.btn-batch {
+  background: var(--bg-card2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn-batch:hover { border-color: var(--purple); color: var(--purple); }
+
+.tipos-table-wrap { overflow-y: auto; max-height: 340px; border-radius: 8px; border: 1px solid var(--border); }
+.tipos-table { width: 100%; border-collapse: collapse; }
+.tipos-table thead th {
+  background: var(--bg-card2);
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  cursor: default;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.tipos-table tbody tr { border-top: 1px solid var(--border); }
+.tipos-table tbody td { padding: 8px 12px; font-size: 13px; }
+.tipo-select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  width: 100%;
+  cursor: pointer;
+}
+.tipo-select:focus { outline: none; border-color: var(--purple); }
+.tipo-select.saving { opacity: .6; pointer-events: none; }
+.tipo-badge-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tipo-Antiguo { background: rgba(88,166,255,.15); color: var(--accent); }
+.tipo-MES1    { background: rgba(188,140,255,.15); color: var(--purple); }
+.tipo-MES2    { background: rgba(227,179,65,.15); color: var(--yellow); }
+.tipo-none    { background: rgba(139,148,158,.12); color: var(--muted); }
+
+/* Metas sub-panel */
+.metas-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  align-items: center;
+}
+.metas-controls select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.metas-table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px; }
+.metas-table { width: 100%; border-collapse: collapse; }
+.metas-table thead th {
+  background: var(--bg-card2);
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.metas-table tbody tr { border-top: 1px solid var(--border); }
+.metas-table tbody td { padding: 6px 12px; font-size: 13px; }
+.meta-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  width: 80px;
+  text-align: right;
+}
+.meta-input:focus { outline: none; border-color: var(--accent); }
+.meta-input.changed { border-color: var(--yellow); }
+.inverso-check { cursor: pointer; accent-color: var(--accent); width: 16px; height: 16px; }
+.btn-primary {
+  background: var(--purple);
+  color: #fff;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: opacity .15s;
+}
+.btn-primary:hover { opacity: .85; }
+.btn-secondary {
+  background: var(--bg-card2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .15s;
+}
+.btn-secondary:hover { border-color: var(--text); color: var(--text); }
+.metas-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.metas-save-msg { font-size: 12px; color: var(--green); }
+.metas-save-err { font-size: 12px; color: var(--red); }
+
+/* META SUB-LABEL */
+.kpi-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.meta-sub { font-size: 10px; color: var(--muted); letter-spacing: .2px; white-space: nowrap; }
+
+/* ACTUALIZACIONES */
+.act-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 14px; font-size: 12px;
+}
+.act-chip-icon { font-size: 15px; }
+.act-chip-label { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+.act-chip-date  { color: var(--text); font-weight: 500; }
+.act-chip-none  { color: var(--muted); font-style: italic; }
+.act-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.act-dot-ok      { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.act-dot-warning { background: var(--yellow); }
+.act-dot-none    { background: var(--border); }
+
+/* ── CIERRES ───────────────────────────────────────────────────────────────── */
+.cierre-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+.cierre-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cierre-table thead th { background: var(--bg-card2); padding: 9px 12px; text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+.cierre-table tbody tr { border-top: 1px solid var(--border); }
+.cierre-table tbody td { padding: 8px 12px; vertical-align: middle; }
+.cierre-table tfoot td { padding: 10px 12px; font-weight: 700; border-top: 2px solid var(--border); font-size: 13px; }
+.cierre-input { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 4px 8px; font-size: 12px; width: 60px; text-align: right; }
+.cierre-select { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 4px 6px; font-size: 12px; }
+.cierre-select:focus, .cierre-input:focus { outline: none; border-color: var(--purple); }
+.tramo-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #fff; }
+.tramo-t1 { background: #c0392b; }
+.tramo-t2 { background: #e67e22; }
+.tramo-t3 { background: #d4ac0d; color: #1a1a1a; }
+.tramo-t4 { background: #7dbb4e; color: #1a1a1a; }
+.tramo-t5 { background: #27ae60; }
+.tr-no-vigente { opacity: .70; font-style: italic; }
+.pts-t5 { color: var(--green); font-weight: 700; }
+.pts-t3 { color: var(--yellow); font-weight: 700; }
+.pts-t2 { color: #f0883e; font-weight: 700; }
+.pts-t1 { color: var(--red); font-weight: 700; }
+
+/* PRINT */
+@media print {
+  nav, #upload-section, #status-section, #metas-section,
+  .controls-row .btn-export, .controls-row select, .controls-row input { display: none !important; }
+  body { background: #fff; color: #000; }
+  table { border-collapse: collapse; width: 100%; }
+  thead th, tbody td { border: 1px solid #ccc; padding: 6px 10px; font-size: 12px; color: #000; }
+  .badge { border: 1px solid #ccc; }
+  #team-section { margin-top: 0; }
+}
+
+/* ── Score equipo ─────────────────────────────────────────────────── */
+.team-score-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+}
+.team-score-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.team-score-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.team-score-num { font-size: 42px; font-weight: 800; line-height: 1; }
+.team-score-num.green  { color: var(--green); }
+.team-score-num.yellow { color: var(--yellow); }
+.team-score-num.red    { color: var(--red); }
+.team-score-max { font-size: 16px; font-weight: 400; color: var(--muted); }
+.team-score-bar { height: 8px; background: var(--bg-card2); border-radius: 4px; overflow: hidden; margin-bottom: 22px; }
+.team-score-bar-fill { height: 100%; border-radius: 4px; transition: width .6s; }
+.team-score-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.team-score-table th { padding: 8px 10px; text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.team-score-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+.team-score-table tr:last-child td { border-bottom: none; }
+.team-pts-green  { color: var(--green);  font-weight: 700; }
+.team-pts-yellow { color: var(--yellow); font-weight: 700; }
+.team-pts-red    { color: var(--red);    font-weight: 700; }
+.team-pts-muted  { color: var(--muted);  font-style: italic; }
+.dist-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; width: 80px; gap: 1px; }
+.dist-bar-g { background: var(--green); }
+.dist-bar-y { background: var(--yellow); }
+.dist-bar-r { background: var(--red); }
+.tipo-score-cards-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+.tipo-score-card { flex: 1; min-width: 200px; background: var(--bg-card2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<!-- Div oculto para renderizar imagen resumen del equipo -->
+<div id="imagen-resumen-container" style="position:fixed;left:-9999px;top:0;z-index:-1"></div>
+
+<nav>
+  <div class="nav-logo">KPI <span>Supervisor</span></div>
+  <div class="nav-spacer"></div>
+  <a href="/" class="nav-link">Vista Ejecutivos</a>
+  <a href="/supervisor/logout" class="nav-link" style="color:var(--red)" title="Cerrar sesión">⏻ Salir</a>
+</nav>
+
+<!-- ── BARRA DE PESTAÑAS ── -->
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('kpis', this)">
+    📊 Seguimiento KPIs
+  </button>
+  <button class="tab-btn" onclick="switchTab('cierres', this)">
+    💰 Cierres y Bonificaciones
+  </button>
+</div>
+
+<main>
+
+<!-- ══ PESTAÑA: SEGUIMIENTO KPIs ══ -->
+<div id="tab-kpis" class="tab-pane active">
+
+  <!-- ── ACTUALIZACIONES ── -->
+  <div id="act-bar" style="display:flex;gap:10px;flex-wrap:wrap;padding:4px 0"></div>
+
+  <!-- ── UPLOAD SECTION ── -->
+  <section id="upload-section">
+    <div class="section-title">
+      <div class="icon icon-upload">📤</div>
+      Carga de Archivos
+    </div>
+
+    <div class="upload-grid">
+
+      <!-- INDICADORES -->
+      <div class="upload-card" id="card-ind">
+        <div class="upload-card-title">Indicadores Acumulados</div>
+        <div class="drop-zone" id="zone-ind">
+          <input type="file" id="file-ind" accept=".xlsx">
+          <div class="drop-icon">📊</div>
+          <div class="drop-label"><strong>Arrastra el Excel aquí</strong><br>o haz clic para seleccionar</div>
+        </div>
+        <div class="confirm-box" id="confirm-ind">
+          <p id="confirm-ind-msg"></p>
+          <div class="confirm-btns">
+            <button class="btn-confirm" onclick="confirmUpload('ind')">Reemplazar</button>
+            <button class="btn-cancel" onclick="cancelConfirm('ind')">Cancelar</button>
+          </div>
+        </div>
+        <div class="upload-status" id="status-ind"></div>
+        <div class="history-list" id="hist-ind"></div>
+      </div>
+
+      <!-- NPS -->
+      <div class="upload-card" id="card-nps">
+        <div class="upload-card-title">Detalle NPS</div>
+        <div class="drop-zone" id="zone-nps">
+          <input type="file" id="file-nps" accept=".xlsx">
+          <div class="drop-icon">⭐</div>
+          <div class="drop-label"><strong>Arrastra el Excel aquí</strong><br>o haz clic para seleccionar</div>
+        </div>
+        <div class="upload-status" id="status-nps"></div>
+        <div class="history-list" id="hist-nps"></div>
+      </div>
+
+      <!-- CALIDAD -->
+      <div class="upload-card" id="card-cal">
+        <div class="upload-card-title">
+          Calidad
+        </div>
+        <div class="drop-zone" id="zone-cal">
+          <input type="file" id="file-cal" accept=".xlsx">
+          <div class="drop-icon">📋</div>
+          <div class="drop-label"><strong>Arrastra el Excel aquí</strong><br>o haz clic para seleccionar</div>
+        </div>
+        <div class="upload-status" id="status-cal"></div>
+        <div class="history-list" id="hist-cal"></div>
+      </div>
+
+      <!-- RECONTACTO -->
+      <div class="upload-card" id="card-rec">
+        <div class="upload-card-title">Recontacto</div>
+        <div class="drop-zone" id="zone-rec">
+          <input type="file" id="file-rec" accept=".xlsx">
+          <div class="drop-icon">🔁</div>
+          <div class="drop-label"><strong>Arrastra el Excel aquí</strong><br>o haz clic para seleccionar</div>
+        </div>
+        <div class="upload-status" id="status-rec"></div>
+      </div>
+
+    </div>
+
+    <!-- Panel de backups -->
+    <div style="margin-top:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 20px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:15px">🗄️</span>
+        <span style="font-weight:700;font-size:13px">Backups de base de datos</span>
+        <span id="backup-status-text" style="font-size:12px;color:var(--muted)">Cargando…</span>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn-secondary" onclick="loadBackupStatus()" style="font-size:12px;padding:5px 12px">🔄 Actualizar</button>
+          <button class="btn-secondary" onclick="hacerBackupAhora()" id="btn-backup-now" style="font-size:12px;padding:5px 12px;border-color:var(--green);color:var(--green)">💾 Hacer backup ahora</button>
+        </div>
+      </div>
+      <div id="backup-list" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+  </section>
+
+  <!-- ── PUNTAJE EQUIPO SECTION ── -->
+  <section id="team-score-section" style="display:none">
+    <div class="section-title" style="cursor:pointer;user-select:none" onclick="toggleTeamScoreSection()">
+      <div class="icon" style="background:linear-gradient(135deg,#3fb950,#238636)">🏆</div>
+      Puntaje General del Equipo
+      <span id="team-score-toggle-icon" style="margin-left:auto;font-size:18px;color:var(--muted)">▲</span>
+    </div>
+    <div id="team-score-collapsible">
+      <div id="team-score-card"></div>
+    </div>
+  </section>
+
+  <!-- ── ALERTAS AUTOMÁTICAS ── -->
+  <section id="alertas-section" style="margin-bottom:24px;display:none">
+    <div class="section-title" style="cursor:pointer;user-select:none" onclick="toggleAlertasSection()">
+      <div class="icon" style="background:rgba(248,81,73,.15)">⚠️</div>
+      Alertas de Caída de Indicadores
+      <span id="alertas-count-badge" style="margin-left:8px;background:var(--red);color:#fff;border-radius:20px;padding:1px 10px;font-size:11px;font-weight:700"></span>
+      <span id="alertas-toggle-icon" style="margin-left:auto;font-size:18px;color:var(--muted)">▲</span>
+    </div>
+    <div id="alertas-collapsible">
+      <div id="alertas-subtitle" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
+      <div id="alertas-body"></div>
+    </div>
+  </section>
+
+  <!-- ── TOP / BOTTOM EJECUTIVOS ── -->
+  <section id="top-section">
+    <div class="section-title" style="cursor:pointer;user-select:none" onclick="toggleTopSection()">
+      <div class="icon" style="background:rgba(63,185,80,.15)">🏅</div>
+      Ranking Histórico — Últimos 3 Meses
+      <span id="top-toggle-icon" style="margin-left:auto;font-size:18px;color:var(--muted)">▲</span>
+    </div>
+    <div id="top-collapsible">
+      <div id="top-subtitle" style="font-size:12px;color:var(--muted);margin-bottom:16px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+        <!-- TOP 5 MEJORES -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px">🏆</span>
+            <span style="font-weight:700;font-size:13px;color:var(--green)">Top 5 Mejores</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:auto">Prom. puntaje</span>
+          </div>
+          <div id="top-best-body" style="padding:8px 0">
+            <div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Cargando…</div>
+          </div>
+        </div>
+
+        <!-- TOP 5 PEORES -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px">📉</span>
+            <span style="font-weight:700;font-size:13px;color:var(--red)">Top 5 Peores</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:auto">Prom. puntaje</span>
+          </div>
+          <div id="top-bottom-body" style="padding:8px 0">
+            <div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Cargando…</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TOP NPS ── -->
+  <section id="top-nps-section">
+    <div class="section-title" style="cursor:pointer;user-select:none" onclick="toggleTopNpsSection()">
+      <div class="icon" style="background:rgba(88,166,255,.15)">📡</div>
+      Ranking NPS — Últimos 3 Meses
+      <span id="top-nps-toggle-icon" style="margin-left:auto;font-size:18px;color:var(--muted)">▲</span>
+    </div>
+    <div id="top-nps-collapsible">
+      <div id="top-nps-subtitle" style="font-size:12px;color:var(--muted);margin-bottom:16px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px">🏆</span>
+            <span style="font-weight:700;font-size:13px;color:var(--green)">Top 5 Mejor NPS</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:auto">Prom. NPS</span>
+          </div>
+          <div id="top-nps-best-body" style="padding:8px 0">
+            <div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Cargando…</div>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px">📉</span>
+            <span style="font-weight:700;font-size:13px;color:var(--red)">Top 5 Peor NPS</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:auto">Prom. NPS</span>
+          </div>
+          <div id="top-nps-bottom-body" style="padding:8px 0">
+            <div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Cargando…</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TEAM SECTION ── -->
+  <section id="team-section">
+    <div class="section-title" style="cursor:pointer;user-select:none" onclick="toggleTeamSection()">
+      <div class="icon icon-team">👥</div>
+      Comparativa del Equipo
+      <span id="team-toggle-icon" style="margin-left:auto;font-size:18px;color:var(--muted)">▲</span>
+    </div>
+
+    <div id="team-collapsible">
+      <div class="controls-row">
+        <select id="sup-selector" title="Supervisor">
+          <option value="">Todos los supervisores</option>
+        </select>
+        <select id="team-period" title="Período">
+          <option value="">Selecciona un período...</option>
+        </select>
+        <div class="controls-spacer"></div>
+        <button class="btn-export" onclick="exportarCSV()">⬇ CSV</button>
+        <button class="btn-export" onclick="exportarExcel()" style="border-color:var(--green);color:var(--green)">📊 Excel</button>
+        <button class="btn-export" onclick="generarImagenEquipoKPI()" id="btn-imagen-equipo" style="border-color:#58a6ff;color:#58a6ff">📸 Imagen Telegram</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="team-table">
+          <thead>
+            <tr>
+              <th data-key="agente">Ejecutivo</th>
+              <th data-key="nps">NPS</th>
+              <th data-key="productividad">Productividad</th>
+              <th data-key="resolutividad">Resolutividad</th>
+              <th data-key="tmo">TMO</th>
+              <th data-key="tiempo_activo">T. Activo</th>
+              <th data-key="cierre_inactividad">C. Inactividad</th>
+              <th data-key="calidad">Calidad</th>
+              <th data-key="recontacto">Recontacto</th>
+              <th data-key="atenciones">Atenciones</th>
+              <th data-key="puntaje">Puntaje</th>
+            </tr>
+          </thead>
+          <tbody id="team-body">
+            <tr><td colspan="11" class="no-data">Selecciona un período para ver los datos.</td></tr>
+          </tbody>
+          <tfoot id="team-footer"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── METAS Y TIPOS SECTION ── -->
+  <section id="metas-section">
+    <div class="section-title">
+      <div class="icon icon-metas">🎯</div>
+      Metas y Tipos de Ejecutivo
+    </div>
+
+    <div class="metas-grid">
+
+      <!-- SUB-PANEL 1: Asignación de tipos -->
+      <div class="metas-panel">
+        <div class="metas-panel-title">
+          👤 Asignación de Tipos
+        </div>
+        <div class="tipos-controls">
+          <select id="tipos-period" title="Período">
+            <option value="">Selecciona un período...</option>
+          </select>
+          <button class="btn-batch" onclick="assignAll('Antiguo')">Asignar todo como Antiguo</button>
+          <button class="btn-batch" onclick="assignAll('MES1')">Asignar todo como MES1</button>
+        </div>
+        <div class="tipos-controls" style="margin-top:8px;gap:8px">
+          <input id="tipos-search" type="text" placeholder="🔍 Buscar ejecutivo…" oninput="renderTiposTable()"
+            style="flex:1;background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;padding:7px 12px;color:var(--text);font-size:13px;outline:none">
+          <button class="btn-primary" onclick="guardarTodosTipos()" style="white-space:nowrap">
+            💾 Guardar todo
+          </button>
+          <span id="tipos-save-msg" style="font-size:12px;color:var(--green)"></span>
+        </div>
+        <div class="tipos-table-wrap">
+          <table class="tipos-table">
+            <thead>
+              <tr>
+                <th>Ejecutivo</th>
+                <th>Supervisor</th>
+                <th style="width:140px">Tipo</th>
+              </tr>
+            </thead>
+            <tbody id="tipos-body">
+              <tr><td colspan="3" class="no-data">Selecciona un período.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 2: Edición de metas -->
+      <div class="metas-panel">
+        <div class="metas-panel-title">
+          📐 Edición de Metas
+        </div>
+        <div class="metas-controls">
+          <select id="metas-tipo" onchange="loadMetasForm()">
+            <option value="Antiguo">Antiguo</option>
+            <option value="MES1">MES1</option>
+            <option value="MES2">MES2</option>
+          </select>
+          <select id="metas-period" onchange="loadMetasForm()">
+            <option value="">Selecciona un período...</option>
+          </select>
+        </div>
+        <div class="metas-table-wrap">
+          <table class="metas-table">
+            <thead>
+              <tr>
+                <th>KPI</th>
+                <th style="width:90px">Meta</th>
+                <th style="width:80px">Peso</th>
+                <th style="width:80px">Inverso</th>
+              </tr>
+            </thead>
+            <tbody id="metas-body">
+              <tr><td colspan="4" class="no-data">Selecciona tipo y período.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="metas-actions">
+          <button class="btn-primary" onclick="guardarMetas()">💾 Guardar metas</button>
+          <button class="btn-secondary" onclick="copiarMetasAnterior()">📋 Copiar desde período anterior</button>
+          <span id="metas-save-msg"></span>
+          <span style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)">
+            Σ pesos:
+            <span id="metas-peso-total" style="font-weight:700;font-size:13px;padding:2px 9px;border-radius:6px;background:var(--bg-card2);border:1px solid var(--border)">—</span>
+            <span id="metas-peso-hint" style="font-size:11px"></span>
+          </span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── STATUS SECTION ── -->
+  <section id="status-section">
+    <div class="section-title">
+      <div class="icon icon-status">📡</div>
+      Estado del Sistema
+    </div>
+    <div class="status-grid" id="status-grid">
+      <div class="no-data" style="grid-column:1/-1">Cargando estado...</div>
+    </div>
+
+    <!-- Mapeos fuzzy de Recontacto -->
+    <div id="mapping-section" style="display:none;margin-top:20px">
+      <div style="display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:12px 16px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px" onclick="toggleMappingPanel()">
+        <span style="font-size:14px">🔍</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Mapeos de nombres — todas las fuentes</span>
+        <span id="mapping-count-badge" style="font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(227,179,65,.15);color:var(--yellow);font-weight:700"></span>
+        <span style="margin-left:auto;color:var(--muted)" id="mapping-toggle-icon">▼</span>
+      </div>
+      <div id="mapping-collapsible" style="display:none;margin-top:8px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="background:var(--bg-card2)">
+              <th style="padding:10px 16px;text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px">Fuente</th>
+              <th style="padding:10px 16px;text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px">Nombre en archivo original</th>
+              <th style="padding:10px 16px;text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px">→</th>
+              <th style="padding:10px 16px;text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px">Nombre mapeado (Indicadores — ancla)</th>
+            </tr>
+          </thead>
+          <tbody id="mapping-body"></tbody>
+        </table>
+        <div style="padding:8px 16px;font-size:11px;color:var(--muted);border-top:1px solid var(--border)">
+          Mapeos automáticos por similitud de nombre. El archivo de <strong style="color:var(--text)">Indicadores Acumulados</strong> es siempre el ancla. Si algún mapeo es incorrecto, corrige el nombre en el archivo de origen y vuelve a cargarlo.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PENDIENTES CALIDAD SECTION ── -->
+  <section id="pendientes-cal-section" style="display:none">
+    <div class="section-title">
+      <div class="icon" style="background:linear-gradient(135deg,#e3b341,#b08800)">⚠️</div>
+      Pendientes de Calidad
+    </div>
+    <div id="pendientes-cal-card" style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px 24px"></div>
+  </section>
+
+</div><!-- /tab-kpis -->
+
+<!-- ══ PESTAÑA: CIERRES Y BONIFICACIONES ══ -->
+<div id="tab-cierres" class="tab-pane">
+
+  <!-- Sub-tabs barra -->
+  <div style="display:flex;gap:0;background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 24px">
+    <button id="subtab-btn-cierre" class="tab-btn active" onclick="switchSubtabCierre('cierre',this)" style="font-size:12px;padding:10px 16px">💰 Cierre</button>
+    <button id="subtab-btn-indicadores" class="tab-btn" onclick="switchSubtabCierre('indicadores',this)" style="font-size:12px;padding:10px 16px">📊 Indicadores de Cierre</button>
+  </div>
+
+  <!-- SUB-TAB: Cierre -->
+  <div id="subtab-cierre" style="display:block">
+  <section style="display:flex;flex-direction:column;gap:24px;padding:0">
+
+    <!-- Cabecera -->
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="section-title" style="margin-bottom:0">
+        <div class="icon" style="background:rgba(188,140,255,.15)">💰</div>
+        Cierres de Mes
+      </div>
+      <div style="margin-left:auto">
+        <select id="cierre-period" title="Período" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer">
+          <option value="">Selecciona un período...</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tarjeta de upload: Indicadores de Cierre -->
+    <div class="upload-grid" style="max-width:400px">
+      <div class="upload-card" id="card-ind-cierre">
+        <div class="upload-card-title">📋 Indicadores de Cierre</div>
+        <div class="drop-zone" id="zone-ind-cierre">
+          <input type="file" id="file-ind-cierre" accept=".xlsx">
+          <div class="drop-icon">📋</div>
+          <div class="drop-label"><strong>Arrastra el Excel aquí</strong><br>Mismo formato que indicadores, con días ajustados por incidencias</div>
+        </div>
+        <div id="status-ind-cierre" class="upload-status"></div>
+      </div>
+    </div>
+
+    <!-- Banner aviso cierre -->
+    <div id="banner-cierre-acumulado" style="display:none;background:rgba(227,179,65,.12);border:1px solid var(--yellow);border-radius:8px;padding:12px 16px;font-size:13px;color:var(--yellow)">
+      ⚠️ No se ha cargado el archivo de Indicadores de Cierre para este período. Los puntajes se calculan con Indicadores Acumulados.
+    </div>
+
+    <!-- Banner filtros del archivo de cierre -->
+    <div id="cierre-filtros-banner" style="display:none;background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);border-radius:10px;padding:12px 16px"></div>
+
+    <!-- Panel Score Card de Cierre -->
+    <div id="cierre-score-section" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:4px 0" onclick="toggleCierreScoreSection()">
+        <div class="section-title" style="margin-bottom:0">
+          <div class="icon" style="background:rgba(63,185,80,.15)">🏆</div>
+          Puntaje General del Equipo — Cierre
+        </div>
+        <span id="cierre-score-toggle-icon" style="color:var(--muted);font-size:18px">▲</span>
+      </div>
+      <div id="cierre-score-collapsible">
+        <div id="cierre-score-card" style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- Panel A: Editor de Tramos -->
+    <div class="metas-panel" style="max-width:520px">
+      <div class="metas-panel-title">
+        📐 Edición de Tramos
+      </div>
+      <div class="metas-controls">
+        <select id="tramos-period" onchange="loadTramosForm()">
+          <option value="">Selecciona un período...</option>
+        </select>
+        <button class="btn-secondary" onclick="copiarTramosAnterior()" style="white-space:nowrap">📋 Copiar desde período anterior</button>
+      </div>
+      <div class="metas-table-wrap">
+        <table class="metas-table">
+          <thead>
+            <tr>
+              <th>Tramo</th>
+              <th style="width:100px">Desde (pts)</th>
+              <th style="width:100px">Hasta (pts)</th>
+              <th style="width:120px">Monto (COP)</th>
+            </tr>
+          </thead>
+          <tbody id="tramos-editor-body">
+            <tr><td colspan="4" class="no-data">Selecciona un período.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="metas-actions">
+        <button class="btn-primary" onclick="guardarTramos()">💾 Guardar Tramos</button>
+        <span id="tramos-save-msg" class="metas-save-msg"></span>
+      </div>
+    </div>
+
+    <!-- Panel B: Tabla de Cierres -->
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px">
+      <!-- Acciones -->
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn-secondary" onclick="importarRutsExcel()">📥 Importar RUTs (Excel)</button>
+        <button class="btn-secondary" onclick="exportarCierreCSV()">📤 Exportar CSV</button>
+        <button class="btn-secondary" onclick="exportarCierreExcel()" style="border-color:var(--green);color:var(--green)">📊 Exportar Excel</button>
+        <button class="btn-primary" onclick="guardarCierreTodo()" style="margin-left:auto">💾 Guardar Cierre</button>
+        <span id="cierre-save-msg" style="font-size:12px"></span>
+        <span id="cierre-load-msg" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <!-- Búsqueda y filtros -->
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <input id="cierre-search" type="text" placeholder="🔍 Buscar ejecutivo…"
+          oninput="renderCierreTable(cierreState.agentes)"
+          style="flex:1;min-width:180px;background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;padding:7px 12px;color:var(--text);font-size:13px;outline:none">
+        <select id="cierre-filter-tipo" onchange="renderCierreTable(cierreState.agentes)"
+          style="background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);font-size:13px">
+          <option value="">Todos los tipos</option>
+          <option value="Antiguo">Antiguo</option>
+          <option value="MES1">MES1</option>
+          <option value="MES2">MES2</option>
+        </select>
+        <select id="cierre-filter-estado" onchange="renderCierreTable(cierreState.agentes)"
+          style="background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);font-size:13px">
+          <option value="">Todos los estados</option>
+          <option value="Vigente">Vigente</option>
+          <option value="Capacitación">Capacitación</option>
+          <option value="Back Up">Back Up</option>
+          <option value="Licencia">Licencia</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <select id="cierre-filter-tramo" onchange="renderCierreTable(cierreState.agentes)"
+          style="background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);font-size:13px">
+          <option value="">Todos los tramos</option>
+          <option value="1">T1</option>
+          <option value="2">T2</option>
+          <option value="3">T3</option>
+          <option value="4">T4</option>
+          <option value="5">T5</option>
+          <option value="0">Sin tramo</option>
+        </select>
+        <span id="cierre-filter-count" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>
+      </div>
+      <div class="cierre-table-wrap">
+        <table class="cierre-table">
+          <thead>
+            <tr>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('agente')">Ejecutivo <span id="sort-icon-agente"></span></th>
+              <th>RUT</th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('tipo')">Tipo <span id="sort-icon-tipo"></span></th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('puntaje')">Puntaje <span id="sort-icon-puntaje"></span> <span style="font-size:10px;color:var(--muted);font-weight:400">Fuente</span></th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('tramo_num')">Tramo <span id="sort-icon-tramo_num"></span></th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('estado')">Estado <span id="sort-icon-estado"></span></th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('dias_trabajados')">Días <span id="sort-icon-dias_trabajados"></span></th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('monto_calculado')">Monto Tramo <span id="sort-icon-monto_calculado"></span></th>
+              <th>$/Día</th>
+              <th style="cursor:pointer;user-select:none" onclick="sortCierre('monto_a_cargar')">Total <span id="sort-icon-monto_a_cargar"></span></th>
+            </tr>
+          </thead>
+          <tbody id="cierre-body">
+            <tr><td colspan="10" class="no-data">Selecciona un período para ver los datos.</td></tr>
+          </tbody>
+          <tfoot id="cierre-footer"></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </section>
+  </div><!-- /subtab-cierre -->
+
+  <!-- SUB-TAB: Indicadores de Cierre -->
+  <div id="subtab-indicadores" style="display:none">
+  <section style="display:flex;flex-direction:column;gap:24px;padding:0">
+
+    <!-- Cabecera -->
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="section-title" style="margin-bottom:0">
+        <div class="icon" style="background:rgba(88,166,255,.15)">📊</div>
+        Indicadores de Cierre
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <select id="ci-period" title="Período" onchange="loadCierreIndicadores()"
+          style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer">
+          <option value="">Selecciona un período...</option>
+        </select>
+        <button class="btn-export" onclick="generarImagenResumenCI()" id="btn-imagen-ci" style="border-color:#58a6ff;color:#58a6ff">📸 Imagen Telegram</button>
+      </div>
+    </div>
+
+    <!-- Banner de filtros del archivo -->
+    <div id="ci-filtros-banner" style="display:none;background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);border-radius:10px;padding:12px 16px;margin-bottom:4px"></div>
+
+    <!-- Tabla comparativa (mismo estilo que tab KPIs) -->
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+      <div class="table-wrap">
+        <table class="team-table" id="ci-team-table">
+          <thead>
+            <tr>
+              <th data-key="agente"          onclick="sortCI('agente')">Ejecutivo</th>
+              <th data-key="nps"             onclick="sortCI('nps')">NPS</th>
+              <th data-key="productividad"   onclick="sortCI('productividad')">Productividad</th>
+              <th data-key="resolutividad"   onclick="sortCI('resolutividad')">Resolutividad</th>
+              <th data-key="tmo"             onclick="sortCI('tmo')">TMO</th>
+              <th data-key="tiempo_activo"   onclick="sortCI('tiempo_activo')">T. Activo</th>
+              <th data-key="cierre_inactividad" onclick="sortCI('cierre_inactividad')">Cie. Inact.</th>
+              <th data-key="calidad"         onclick="sortCI('calidad')">Calidad</th>
+              <th data-key="recontacto"      onclick="sortCI('recontacto')">Recontacto</th>
+              <th data-key="atenciones"      onclick="sortCI('atenciones')">Atenciones</th>
+              <th data-key="puntaje"         onclick="sortCI('puntaje')">Puntaje</th>
+            </tr>
+          </thead>
+          <tbody id="ci-body">
+            <tr><td colspan="11" class="no-data">Selecciona un período para ver los indicadores de cierre.</td></tr>
+          </tbody>
+          <tfoot id="ci-footer"></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </section>
+  </div><!-- /subtab-indicadores -->
+
+</div><!-- /tab-cierres -->
+
+</main>
+
+<script>
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btnEl.classList.add('active');
+  if (tabId === 'cierres') loadCierres();
+}
+
+const MES_ES = {
+  Jan:'Enero', Feb:'Febrero', Mar:'Marzo', Apr:'Abril',
+  May:'Mayo', Jun:'Junio', Jul:'Julio', Aug:'Agosto',
+  Sep:'Septiembre', Oct:'Octubre', Nov:'Noviembre', Dec:'Diciembre'
+};
+
+const MES_ORDER = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function periodLabel(mes, anio) {
+  return `${MES_ES[mes] || mes} ${anio}`;
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function semaphore(key, v) {
+  if (v === null || v === undefined) return 'neutral';
+  switch (key) {
+    case 'productividad':
+      return v >= 8.5 ? 'green' : v >= 7.0 ? 'yellow' : 'red';
+    case 'resolutividad':
+      return v >= 0.85 ? 'green' : v >= 0.70 ? 'yellow' : 'red';
+    case 'tmo':
+      return v <= 15 ? 'green' : v <= 25 ? 'yellow' : 'red';
+    case 'nps':
+      return v >= 0.75 ? 'green' : v >= 0.60 ? 'yellow' : 'red';
+    case 'tiempo_activo':
+      return v >= 0.80 ? 'green' : v >= 0.65 ? 'yellow' : 'red';
+    case 'recontacto':
+      return v <= 0.22 ? 'green' : v <= 0.35 ? 'yellow' : 'red';
+    default: return 'neutral';
+  }
+}
+
+function semaphoreMeta(key, v, metas) {
+  if (v === null || v === undefined) return 'neutral';
+  const m = metas && metas[key];
+  if (m && m.meta !== null && m.meta !== undefined) {
+    if (m.inverso) {
+      return v <= m.meta ? 'green' : v <= m.meta * 1.15 ? 'yellow' : 'red';
+    } else {
+      return v >= m.meta ? 'green' : v >= m.meta * 0.85 ? 'yellow' : 'red';
+    }
+  }
+  return semaphore(key, v);
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+
+const teamState = {
+  agentes: [],
+  sortKey: 'nps',
+  sortDir: -1,
+  currentMes: null,
+  currentAnio: null,
+};
+
+const tiposState = {
+  agentes: [],    // [{agente, supervisor, tipo}]
+  mes: null,
+  anio: null,
+};
+
+const KPI_META_LABELS = {
+  nps:                'NPS',
+  productividad:      'Productividad (ch/h)',
+  resolutividad:      'Resolutividad',
+  tmo:                'TMO (min)',
+  cierre_inactividad: 'Cierre Inactividad',
+  tiempo_activo:      'Tiempo Activo',
+  calidad:            'Calidad',
+  recontacto:         'Recontacto',
+};
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+const FUENTE_INFO = {
+  indicadores:         { icon: '📊', label: 'Indicadores' },
+  nps:                 { icon: '⭐', label: 'NPS' },
+  calidad:             { icon: '📋', label: 'Calidad' },
+  recontacto:          { icon: '🔁', label: 'Recontacto' },
+  indicadores_cierre:  { icon: '💰', label: 'Ind. Cierre' },
+};
+
+function fmtFecha(iso) {
+  if (!iso) return null;
+  const d    = new Date(iso);
+  const hoy  = new Date();
+  const dias = Math.floor((hoy - d) / 86400000);
+  const hora = d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+  const fecha = d.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+  if (dias === 0) return `Hoy ${hora}`;
+  if (dias === 1) return `Ayer ${hora}`;
+  return fecha;
+}
+
+function diasDesde(iso) {
+  if (!iso) return 999;
+  return Math.floor((new Date() - new Date(iso)) / 86400000);
+}
+
+async function loadActualizaciones() {
+  let data = [];
+  try { data = await fetch('/api/actualizaciones').then(r => r.json()); } catch(_) {}
+  const bar = document.getElementById('act-bar');
+  if (!bar) return;
+  bar.innerHTML = data.map(d => {
+    const info   = FUENTE_INFO[d.fuente] || { icon: '📁', label: d.fuente };
+    const fecha  = fmtFecha(d.updated_at);
+    const dias   = diasDesde(d.updated_at);
+    const dotCls = !d.updated_at ? 'act-dot-none' : dias <= 3 ? 'act-dot-ok' : 'act-dot-warning';
+    const detalle = d.updated_at
+      ? `<span class="act-chip-date">${fecha}</span>${d.registros ? `<span style="color:var(--muted);font-size:11px">&nbsp;·&nbsp;${d.registros.toLocaleString()} reg.</span>` : ''}`
+      : `<span class="act-chip-none">Sin datos cargados</span>`;
+    return `<div class="act-chip">
+      <span class="act-chip-icon">${info.icon}</span>
+      <div class="act-dot ${dotCls}"></div>
+      <span class="act-chip-label">${info.label}</span>
+      ${detalle}
+    </div>`;
+  }).join('');
+}
+
+async function init() {
+  await Promise.all([
+    loadMeses(),
+    loadSupervisores(),
+    loadStatus(),
+    loadActualizaciones(),
+  ]);
+  setupDropZones();
+  loadTopEjecutivos();  // sin await — carga en paralelo
+  loadTopNps();
+  loadAlertas();
+}
+
+async function loadMeses() {
+  let meses = [];
+  try { meses = await fetch('/api/meses').then(r => r.json()); } catch(_) {}
+
+  // Team period selector
+  const sel = document.getElementById('team-period');
+  sel.innerHTML = '<option value="">Selecciona un período...</option>' +
+    meses.map(m => `<option value="${m.mes}|${m.anio}">${periodLabel(m.mes, m.anio)}</option>`).join('');
+
+  // Tipos period selector
+  const tiposSel = document.getElementById('tipos-period');
+  tiposSel.innerHTML = '<option value="">Selecciona un período...</option>' +
+    meses.map(m => `<option value="${m.mes}|${m.anio}">${periodLabel(m.mes, m.anio)}</option>`).join('');
+
+  // Metas period selector
+  const metasSel = document.getElementById('metas-period');
+  metasSel.innerHTML = '<option value="">Selecciona un período...</option>' +
+    meses.map(m => `<option value="${m.mes}|${m.anio}">${periodLabel(m.mes, m.anio)}</option>`).join('');
+
+  // Cierre period selector
+  populateCierrePeriod(meses);
+
+  if (meses.length) {
+    const last = meses[meses.length - 1];
+    sel.value = `${last.mes}|${last.anio}`;
+    teamState.currentMes  = last.mes;
+    teamState.currentAnio = last.anio;
+    await loadTeam();
+
+    // Pre-select tipos period
+    tiposSel.value = `${last.mes}|${last.anio}`;
+    tiposState.mes  = last.mes;
+    tiposState.anio = last.anio;
+    await loadTipos();
+
+    // Pre-select metas period
+    metasSel.value = `${last.mes}|${last.anio}`;
+    await loadMetasForm();
+  }
+
+  sel.addEventListener('change', async () => {
+    if (!sel.value) return;
+    const [mes, anio] = sel.value.split('|');
+    teamState.currentMes  = mes;
+    teamState.currentAnio = parseInt(anio);
+    await loadTeam();
+  });
+
+  tiposSel.addEventListener('change', async () => {
+    if (!tiposSel.value) { tiposState.mes = null; tiposState.anio = null; renderTiposTable(); return; }
+    const [mes, anio] = tiposSel.value.split('|');
+    tiposState.mes  = mes;
+    tiposState.anio = parseInt(anio);
+    await loadTipos();
+  });
+}
+
+async function loadSupervisores() {
+  let sups = [];
+  try { sups = await fetch('/api/supervisores').then(r => r.json()); } catch(_) {}
+  const sel = document.getElementById('sup-selector');
+  sel.innerHTML = '<option value="">Todos los supervisores</option>' +
+    sups.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  sel.addEventListener('change', () => loadTeam());
+}
+
+async function loadTeam() {
+  const mes  = teamState.currentMes;
+  const anio = teamState.currentAnio;
+  const sup  = document.getElementById('sup-selector').value;
+  if (!mes || !anio) return;
+
+  let url = `/api/agentes?mes=${mes}&anio=${anio}`;
+  if (sup) url += `&supervisor=${encodeURIComponent(sup)}`;
+
+  let agentes = [];
+  try { agentes = await fetch(url).then(r => r.json()); } catch(_) {}
+
+  // Traer tipos del período para adjuntar _tipo a cada agente
+  try {
+    const tipos = await fetch(`/api/tipo_ejecutivo?mes=${mes}&anio=${anio}`).then(r => r.json());
+    const tiposMap = {};
+    tipos.forEach(t => { tiposMap[t.agente] = t.tipo; });
+    agentes.forEach(a => { a._tipo = tiposMap[a.agente] || null; });
+  } catch(_) {}
+
+  teamState.agentes = agentes;
+  renderTeamTable();
+}
+
+// ── TEAM TABLE ────────────────────────────────────────────────────────────────
+
+function sortTeam(key) {
+  if (teamState.sortKey === key) teamState.sortDir *= -1;
+  else { teamState.sortKey = key; teamState.sortDir = -1; }
+  renderTeamTable();
+}
+
+function renderTeamTable() {
+  const { agentes, sortKey, sortDir } = teamState;
+  const sorted = [...agentes].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av === null || av === undefined) return 1;
+    if (bv === null || bv === undefined) return -1;
+    if (typeof av === 'string') return sortDir * av.localeCompare(bv);
+    return sortDir * (av - bv);
+  });
+
+  document.querySelectorAll('#team-table thead th').forEach(th => {
+    th.className = th.dataset.key === sortKey
+      ? (sortDir === -1 ? 'sort-desc' : 'sort-asc') : '';
+  });
+
+  const body = document.getElementById('team-body');
+  if (!sorted.length) {
+    body.innerHTML = '<tr><td colspan="10" class="no-data">No hay datos para este período.</td></tr>';
+    return;
+  }
+
+  function fmtMeta(key, metas) {
+    const m = metas && metas[key];
+    if (!m || m.meta === null || m.meta === undefined) return null;
+    const v = m.meta;
+    if (key === 'productividad') return `meta ${v.toFixed(1)} ch/h`;
+    if (key === 'tmo')           return `meta ${v.toFixed(1)} min`;
+    return `meta ${(v * 100).toFixed(1)}%`;
+  }
+
+  function kpiCell(key, badge, metas) {
+    const sub = fmtMeta(key, metas);
+    return `<div class="kpi-cell">${badge}${sub ? `<span class="meta-sub">${sub}</span>` : ''}</div>`;
+  }
+
+  body.innerHTML = sorted.map(a => {
+    const mes  = teamState.currentMes;
+    const anio = teamState.currentAnio;
+    const url  = `/?agente=${encodeURIComponent(a.agente)}&mes=${mes}&anio=${anio}`;
+    return `<tr onclick="window.open('${url}','_blank')">
+      <td><span class="td-name">${esc(a.agente)}</span><br><small style="color:var(--muted)">${esc(a.supervisor||'')}</small></td>
+      <td>${kpiCell('nps',           `<span class="badge badge-${semaphoreMeta('nps',a.nps,a.metas)}">${a.nps!==null?(a.nps*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('productividad', `<span class="badge badge-${semaphoreMeta('productividad',a.productividad,a.metas)}">${a.productividad!==null?a.productividad.toFixed(1)+' ch/h':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('resolutividad', `<span class="badge badge-${semaphoreMeta('resolutividad',a.resolutividad,a.metas)}">${a.resolutividad!==null?(a.resolutividad*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('tmo',           `<span class="badge badge-${semaphoreMeta('tmo',a.tmo,a.metas)}">${a.tmo!==null?a.tmo.toFixed(1)+' min':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('tiempo_activo', `<span class="badge badge-${semaphoreMeta('tiempo_activo',a.tiempo_activo,a.metas)}">${a.tiempo_activo!==null?(a.tiempo_activo*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('cierre_inactividad', `<span class="badge badge-${semaphoreMeta('cierre_inactividad',a.cierre_inactividad,a.metas)}">${a.cierre_inactividad!==null?(a.cierre_inactividad*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('calidad', `<span class="badge badge-${semaphoreMeta('calidad',a.calidad,a.metas)}" style="${a.calidad===null||a.calidad===undefined?'color:var(--muted);background:transparent;border:none':''}">${a.calidad!==null&&a.calidad!==undefined?(a.calidad*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${kpiCell('recontacto', `<span class="badge badge-${semaphoreMeta('recontacto',a.recontacto,a.metas)}" style="${a.recontacto===null||a.recontacto===undefined?'color:var(--muted);background:transparent;border:none':''}">${a.recontacto!==null&&a.recontacto!==undefined?(a.recontacto*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${a.atenciones!==null?a.atenciones.toLocaleString():'—'}</td>
+      <td>${a.puntaje!==null&&a.puntaje!==undefined?`<span class="badge badge-${a.puntaje>=85?'green':a.puntaje>=70?'yellow':'red'}">${a.puntaje.toFixed(1)}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  // ── Fila de promedios generales ───────────────────────────────────────────
+  const footer = document.getElementById('team-footer');
+  function avg(arr, key) {
+    const vals = arr.map(a => a[key]).filter(v => v !== null && v !== undefined);
+    return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
+  }
+  const avgNps   = avg(sorted, 'nps');
+  const avgProd  = avg(sorted, 'productividad');
+  const avgRes   = avg(sorted, 'resolutividad');
+  const avgTmo   = avg(sorted, 'tmo');
+  const avgTa    = avg(sorted, 'tiempo_activo');
+  const avgCi    = avg(sorted, 'cierre_inactividad');
+  const avgCal   = avg(sorted, 'calidad');
+  const avgRec   = avg(sorted, 'recontacto');
+  const avgAten  = avg(sorted, 'atenciones');
+  const puntajesValidos = sorted.map(a => a.puntaje).filter(v => v !== null && v !== undefined);
+  const avgPuntaje = puntajesValidos.length ? puntajesValidos.reduce((s,v) => s+v, 0) / puntajesValidos.length : null;
+
+  const tdStyle = 'style="background:rgba(255,255,255,0.04);font-weight:600;border-top:2px solid rgba(255,255,255,0.15)"';
+  footer.innerHTML = `<tr>
+    <td ${tdStyle}><span style="color:var(--muted);font-size:11px">PROMEDIO EQUIPO</span><br><small style="color:var(--muted)">${puntajesValidos.length} con puntaje</small></td>
+    <td ${tdStyle}>${avgNps!==null?`<span class="badge badge-${semaphoreMeta('nps',avgNps,sorted[0]?.metas)}">${(avgNps*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${tdStyle}>${avgProd!==null?`<span class="badge badge-${semaphoreMeta('productividad',avgProd,sorted[0]?.metas)}">${avgProd.toFixed(1)} ch/h</span>`:'—'}</td>
+    <td ${tdStyle}>${avgRes!==null?`<span class="badge badge-${semaphoreMeta('resolutividad',avgRes,sorted[0]?.metas)}">${(avgRes*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${tdStyle}>${avgTmo!==null?`<span class="badge badge-${semaphoreMeta('tmo',avgTmo,sorted[0]?.metas)}">${avgTmo.toFixed(1)} min</span>`:'—'}</td>
+    <td ${tdStyle}>${avgTa!==null?`<span class="badge badge-${semaphoreMeta('tiempo_activo',avgTa,sorted[0]?.metas)}">${(avgTa*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${tdStyle}>${avgCi!==null?`<span class="badge badge-${semaphoreMeta('cierre_inactividad',avgCi,sorted[0]?.metas)}">${(avgCi*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${tdStyle}>${avgCal!==null?`<span class="badge badge-${semaphoreMeta('calidad',avgCal,sorted[0]?.metas)}">${(avgCal*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${tdStyle}>${avgRec!==null?`<span class="badge badge-${semaphoreMeta('recontacto',avgRec,sorted[0]?.metas)}">${(avgRec*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${tdStyle}>${avgAten!==null?Math.round(avgAten).toLocaleString():'—'}</td>
+    <td ${tdStyle}>${avgPuntaje!==null?`<span class="badge badge-${avgPuntaje>=85?'green':avgPuntaje>=70?'yellow':'red'}" style="font-size:15px;padding:4px 10px">${avgPuntaje.toFixed(1)}</span>`:'—'}</td>
+  </tr>`;
+
+  // Renderizar panel de puntaje general
+  renderTeamScoreCard(sorted);
+
+  // Renderizar pendientes de calidad
+  renderPendientesCalidad(sorted);
+}
+
+// ── Toggle minimizar/maximizar sección equipo ─────────────────────────────
+let teamCollapsed = false;
+function toggleTeamSection() {
+  teamCollapsed = !teamCollapsed;
+  const col = document.getElementById('team-collapsible');
+  const icon = document.getElementById('team-toggle-icon');
+  col.style.display = teamCollapsed ? 'none' : '';
+  icon.textContent  = teamCollapsed ? '▼' : '▲';
+}
+
+function renderPendientesCalidad(agentes) {
+  const section = document.getElementById('pendientes-cal-section');
+  const card    = document.getElementById('pendientes-cal-card');
+  const faltantes = agentes.filter(a => a.calidad === null || a.calidad === undefined);
+
+  if (!faltantes.length) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = '';
+  const total = agentes.length;
+
+  card.innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+      <span style="font-size:28px;font-weight:800;color:var(--yellow)">${faltantes.length}</span>
+      <span style="color:var(--muted);font-size:13px">de ${total} ejecutivos sin nota de calidad este período</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      ${faltantes.map(a => `
+        <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:13px">
+          <span>${esc(a.agente)}</span>
+          <small style="color:var(--muted);margin-left:6px">${esc(a.supervisor||'')}</small>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+let teamScoreCollapsed = false;
+function toggleTeamScoreSection() {
+  teamScoreCollapsed = !teamScoreCollapsed;
+  document.getElementById('team-score-collapsible').style.display = teamScoreCollapsed ? 'none' : '';
+  document.getElementById('team-score-toggle-icon').textContent   = teamScoreCollapsed ? '▼' : '▲';
+}
+
+function renderTeamScoreCard(agentes) {
+  const section = document.getElementById('team-score-section');
+  const card    = document.getElementById('team-score-card');
+
+  const conPuntaje = agentes.filter(a => a.puntaje !== null && a.puntaje !== undefined);
+  if (!conPuntaje.length) { section.style.display = 'none'; return; }
+
+  section.style.display = '';
+
+  // Promedio general
+  const avgTotal = conPuntaje.reduce((s, a) => s + a.puntaje, 0) / conPuntaje.length;
+  const cls = avgTotal >= 85 ? 'green' : avgTotal >= 70 ? 'yellow' : 'red';
+  const pct = Math.min(100, avgTotal);
+
+  // Distribución de puntajes
+  const cntG = conPuntaje.filter(a => a.puntaje >= 85).length;
+  const cntY = conPuntaje.filter(a => a.puntaje >= 70 && a.puntaje < 85).length;
+  const cntR = conPuntaje.filter(a => a.puntaje < 70).length;
+  const total = conPuntaje.length;
+  const pG = (cntG/total*100).toFixed(0);
+  const pY = (cntY/total*100).toFixed(0);
+  const pR = (cntR/total*100).toFixed(0);
+
+  // KPIs promedio por tipo
+  const KPI_LIST = ['nps','productividad','resolutividad','tmo','cierre_inactividad','tiempo_activo','calidad','recontacto'];
+  const KPI_LABELS_LOCAL = {nps:'NPS',productividad:'Productividad',resolutividad:'Resolutividad',tmo:'TMO',cierre_inactividad:'C. Inactividad',tiempo_activo:'T. Activo',calidad:'Calidad',recontacto:'Recontacto'};
+
+  function fmtRealTeam(key, v) {
+    if (v === null || v === undefined) return '—';
+    if (key === 'productividad') return v.toFixed(1) + ' ch/h';
+    if (key === 'tmo')           return v.toFixed(1) + ' min';
+    return (v * 100).toFixed(1) + '%';  // nps, resolutividad, calidad, recontacto, etc.
+  }
+
+  // Agrupar por tipo para desglose
+  const tipos = [...new Set(agentes.map(a => a._tipo).filter(Boolean))];
+  let filas = '';
+
+  // Si hay múltiples tipos, desglosar por tipo
+  const tipoGrupos = {};
+  agentes.forEach(a => {
+    const t = a._tipo || 'Sin asignar';
+    if (!tipoGrupos[t]) tipoGrupos[t] = [];
+    tipoGrupos[t].push(a);
+  });
+
+  // Promedio de cada KPI por tipo
+  Object.entries(tipoGrupos).sort().forEach(([tipo, grupo]) => {
+    const conP = grupo.filter(a => a.puntaje !== null && a.puntaje !== undefined);
+    const avgTipo = conP.length ? conP.reduce((s,a) => s + a.puntaje, 0) / conP.length : null;
+    const clsTipo = avgTipo !== null ? (avgTipo >= 85 ? 'team-pts-green' : avgTipo >= 70 ? 'team-pts-yellow' : 'team-pts-red') : 'team-pts-muted';
+
+    // Encabezado del tipo
+    filas += `<tr style="background:rgba(255,255,255,0.03)">
+      <td colspan="4" style="font-weight:700;color:var(--accent);padding:10px 10px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em">
+        ${esc(tipo)} <small style="color:var(--muted);font-weight:400">(${grupo.length} ejecutivos)</small>
+      </td>
+      <td colspan="2" style="padding:10px 10px 4px;text-align:right">
+        ${avgTipo !== null ? `<span class="${clsTipo}" style="font-size:15px">${avgTipo.toFixed(1)} pts</span>` : '<span class="team-pts-muted">—</span>'}
+      </td>
+    </tr>`;
+
+    KPI_LIST.forEach(kpi => {
+      const vals = grupo.map(a => a[kpi]).filter(v => v !== null && v !== undefined);
+      if (!vals.length) return;
+      const avgVal = vals.reduce((s,v) => s+v, 0) / vals.length;
+      // Obtener meta del primer agente con metas
+      const m = grupo.find(a => a.metas && a.metas[kpi])?.metas?.[kpi];
+      const metaVal = m ? m.meta : null;
+      const inverso = m ? m.inverso : false;
+      let cumpl = null, cumplCls = 'team-pts-muted';
+      if (metaVal) {
+        const c = inverso ? metaVal / avgVal : avgVal / metaVal;
+        cumpl = Math.min(c, 1.2) * 100;
+        cumplCls = cumpl >= 99.5 ? 'team-pts-green' : cumpl >= 85 ? 'team-pts-yellow' : 'team-pts-red';
+      }
+      filas += `<tr>
+        <td style="padding-left:20px">${KPI_LABELS_LOCAL[kpi]}</td>
+        <td>${fmtRealTeam(kpi, avgVal)}</td>
+        <td>${metaVal !== null && metaVal !== undefined ? fmtRealTeam(kpi, metaVal) : '<span style="color:var(--muted)">—</span>'}</td>
+        <td class="${cumplCls}">${cumpl !== null ? cumpl.toFixed(1)+'%' : '—'}</td>
+        <td colspan="2"></td>
+      </tr>`;
+    });
+  });
+
+  // ── Tarjetas de resumen por tipo ──
+  const TIPO_ORDER = ['Antiguo', 'MES1', 'MES2', 'Sin asignar'];
+  const sortedTipos = Object.keys(tipoGrupos).sort((a,b) => {
+    const ia = TIPO_ORDER.indexOf(a), ib = TIPO_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const summaryCards = sortedTipos.map(tipo => {
+    const grupo = tipoGrupos[tipo];
+    const conP  = grupo.filter(a => a.puntaje !== null && a.puntaje !== undefined);
+    if (!conP.length) return '';
+    const avg  = conP.reduce((s,a) => s + a.puntaje, 0) / conP.length;
+    const clsT = avg >= 85 ? 'green' : avg >= 70 ? 'yellow' : 'red';
+    const pct2 = Math.min(100, avg);
+    const g2   = conP.filter(a => a.puntaje >= 85).length;
+    const y2   = conP.filter(a => a.puntaje >= 70 && a.puntaje < 85).length;
+    const r2   = conP.filter(a => a.puntaje < 70).length;
+    const n2   = conP.length;
+    const pG2  = (g2/n2*100).toFixed(0);
+    const pY2  = (y2/n2*100).toFixed(0);
+    const pR2  = (r2/n2*100).toFixed(0);
+    return `<div class="tipo-score-card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)">${esc(tipo)}</span>
+        <span style="font-size:11px;color:var(--muted)">${n2} ejecutivos</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:8px">
+        <span class="team-score-num ${clsT}" style="font-size:32px">${avg.toFixed(1)}</span>
+        <span class="team-score-max">/ 100 pts</span>
+      </div>
+      <div class="team-score-bar" style="margin-bottom:6px">
+        <div class="team-score-bar-fill" style="width:${pct2}%;background:var(--${clsT})"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="dist-bar" style="flex:1">
+          <div class="dist-bar-g" style="width:${pG2}%"></div>
+          <div class="dist-bar-y" style="width:${pY2}%"></div>
+          <div class="dist-bar-r" style="width:${pR2}%"></div>
+        </div>
+        <span style="font-size:11px;color:var(--muted);white-space:nowrap">${g2}▲ ${y2}~ ${r2}▼</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  card.innerHTML = `<div class="team-score-section">
+    <div class="team-score-top" style="margin-bottom:14px">
+      <span class="team-score-title">Puntaje por Tipo de Ejecutivo</span>
+      <span style="color:var(--muted);font-size:13px">${total} ejecutivos con puntaje · promedio general <strong style="color:var(--${cls})">${avgTotal.toFixed(1)} pts</strong></span>
+    </div>
+    <div class="tipo-score-cards-row">${summaryCards}</div>
+    <table class="team-score-table" style="margin-top:20px">
+      <thead><tr><th>KPI</th><th>Promedio Real</th><th>Meta</th><th>Cumpl%</th><th colspan="2"></th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+  </div>`;
+}
+
+document.querySelectorAll('#team-table thead th').forEach(th => {
+  th.addEventListener('click', () => sortTeam(th.dataset.key));
+});
+
+// ── TIPOS ─────────────────────────────────────────────────────────────────────
+
+async function loadTipos() {
+  const { mes, anio } = tiposState;
+  if (!mes || !anio) { renderTiposTable(); return; }
+
+  // Fetch agents for the period
+  let agentes = [];
+  try { agentes = await fetch(`/api/agentes?mes=${mes}&anio=${anio}`).then(r => r.json()); } catch(_) {}
+
+  // Fetch tipos for the period
+  let tiposMap = {};
+  try {
+    const list = await fetch(`/api/tipo_ejecutivo?mes=${mes}&anio=${anio}`).then(r => r.json());
+    list.forEach(t => { tiposMap[t.agente] = t.tipo; });
+  } catch(_) {}
+
+  tiposState.agentes = agentes.map(a => ({
+    agente: a.agente,
+    supervisor: a.supervisor || '',
+    tipo: tiposMap[a.agente] || '',
+  }));
+  renderTiposTable();
+}
+
+function tipoBadgeClass(tipo) {
+  if (tipo === 'Antiguo') return 'tipo-Antiguo';
+  if (tipo === 'MES1')    return 'tipo-MES1';
+  if (tipo === 'MES2')    return 'tipo-MES2';
+  return 'tipo-none';
+}
+
+function renderTiposTable() {
+  const body = document.getElementById('tipos-body');
+  const { agentes, mes, anio } = tiposState;
+
+  if (!mes || !anio || !agentes.length) {
+    body.innerHTML = '<tr><td colspan="3" class="no-data">Selecciona un período.</td></tr>';
+    return;
+  }
+
+  const q = (document.getElementById('tipos-search')?.value || '').toLowerCase().trim();
+  const visible = q ? agentes.filter(a => a.agente.toLowerCase().includes(q)) : agentes;
+
+  if (!visible.length) {
+    body.innerHTML = '<tr><td colspan="3" class="no-data">Sin resultados.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = visible.map((a) => {
+    const idx = agentes.indexOf(a);
+    const tipo = a.tipo || '';
+    const badge = tipo ? `<span class="tipo-badge-pill ${tipoBadgeClass(tipo)}">${tipo}</span>` : '<span style="color:var(--muted);font-size:11px">Sin asignar</span>';
+    return `<tr>
+      <td>${esc(a.agente)}</td>
+      <td style="color:var(--muted);font-size:12px">${esc(a.supervisor)}</td>
+      <td>
+        <select class="tipo-select" data-idx="${idx}" onchange="saveTipo(this)">
+          <option value="" ${tipo===''?'selected':''}>Sin asignar</option>
+          <option value="Antiguo" ${tipo==='Antiguo'?'selected':''}>Antiguo</option>
+          <option value="MES1" ${tipo==='MES1'?'selected':''}>MES1</option>
+          <option value="MES2" ${tipo==='MES2'?'selected':''}>MES2</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function saveTipo(selectEl) {
+  const idx  = parseInt(selectEl.dataset.idx);
+  const tipo = selectEl.value;
+  const agent = tiposState.agentes[idx];
+  const { mes, anio } = tiposState;
+
+  selectEl.classList.add('saving');
+  try {
+    const res = await fetch('/api/tipo_ejecutivo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agente: agent.agente, mes, anio, tipo }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      tiposState.agentes[idx].tipo = tipo;
+    } else {
+      alert('Error guardando tipo: ' + (data.error || 'desconocido'));
+      selectEl.value = tiposState.agentes[idx].tipo || '';
+    }
+  } catch(e) {
+    alert('Error de red: ' + e.message);
+    selectEl.value = tiposState.agentes[idx].tipo || '';
+  }
+  selectEl.classList.remove('saving');
+}
+
+async function assignAll(tipo) {
+  const { agentes, mes, anio } = tiposState;
+  if (!mes || !anio || !agentes.length) return;
+
+  // Update all sequentially
+  for (let i = 0; i < agentes.length; i++) {
+    agentes[i].tipo = tipo;
+    try {
+      await fetch('/api/tipo_ejecutivo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agente: agentes[i].agente, mes, anio, tipo }),
+      });
+    } catch(_) {}
+  }
+  renderTiposTable();
+}
+
+async function guardarTodosTipos() {
+  const { agentes, mes, anio } = tiposState;
+  if (!mes || !anio || !agentes.length) return;
+
+  const msg = document.getElementById('tipos-save-msg');
+  msg.textContent = 'Guardando…';
+  msg.style.color = 'var(--muted)';
+
+  let ok = 0, err = 0;
+  for (const a of agentes) {
+    try {
+      const res = await fetch('/api/tipo_ejecutivo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agente: a.agente, mes, anio, tipo: a.tipo || '' }),
+      });
+      const data = await res.json();
+      data.ok ? ok++ : err++;
+    } catch(_) { err++; }
+  }
+
+  if (err === 0) {
+    msg.textContent = `✔ ${ok} ejecutivos guardados`;
+    msg.style.color = 'var(--green)';
+    setTimeout(() => { msg.textContent = ''; }, 3500);
+  } else {
+    msg.textContent = `${ok} guardados · ${err} errores — revisa la consola`;
+    msg.style.color = 'var(--red)';
+  }
+}
+
+// ── METAS ─────────────────────────────────────────────────────────────────────
+
+let metasData = {}; // kpi -> {meta, peso, inverso}
+
+async function loadMetasForm() {
+  const tipo  = document.getElementById('metas-tipo').value;
+  const psel  = document.getElementById('metas-period').value;
+  const body  = document.getElementById('metas-body');
+
+  if (!tipo || !psel) {
+    body.innerHTML = '<tr><td colspan="4" class="no-data">Selecciona tipo y período.</td></tr>';
+    return;
+  }
+
+  const [mes, anio] = psel.split('|');
+  metasData = {};
+
+  try {
+    const list = await fetch(`/api/metas?tipo=${encodeURIComponent(tipo)}&mes=${mes}&anio=${anio}`).then(r => r.json());
+    list.forEach(m => { metasData[m.kpi] = { meta: m.meta, peso: m.peso, inverso: m.inverso }; });
+  } catch(_) {}
+
+  renderMetasTable();
+}
+
+function renderMetasTable() {
+  const body = document.getElementById('metas-body');
+  const kpis = Object.keys(KPI_META_LABELS);
+
+  body.innerHTML = kpis.map(kpi => {
+    const d = metasData[kpi] || { meta: '', peso: '', inverso: 0 };
+    return `<tr>
+      <td>${KPI_META_LABELS[kpi]}</td>
+      <td><input type="number" step="0.01" class="meta-input" id="meta-val-${kpi}" value="${d.meta !== '' ? d.meta : ''}" oninput="this.classList.add('changed')"></td>
+      <td><input type="number" step="0.1" min="0" max="100" class="meta-input" id="meta-peso-${kpi}" value="${d.peso !== '' ? d.peso : ''}" oninput="this.classList.add('changed');recalcPesos()"></td>
+      <td style="text-align:center"><input type="checkbox" class="inverso-check" id="meta-inv-${kpi}" ${d.inverso ? 'checked' : ''}></td>
+    </tr>`;
+  }).join('');
+  recalcPesos();
+}
+
+function recalcPesos() {
+  const kpis  = Object.keys(KPI_META_LABELS);
+  const total = kpis.reduce((s, kpi) => {
+    const v = parseFloat(document.getElementById('meta-peso-' + kpi)?.value) || 0;
+    return s + v;
+  }, 0);
+  const el    = document.getElementById('metas-peso-total');
+  const hint  = document.getElementById('metas-peso-hint');
+  if (!el) return;
+  el.textContent = total % 1 === 0 ? total : total.toFixed(1);
+  if (total === 100) {
+    el.style.color = 'var(--green)';
+    el.style.borderColor = 'var(--green)';
+    hint.textContent = '✔ correcto';
+    hint.style.color = 'var(--green)';
+  } else if (total === 0) {
+    el.style.color = 'var(--muted)';
+    el.style.borderColor = 'var(--border)';
+    hint.textContent = '';
+  } else {
+    el.style.color = total > 100 ? 'var(--red)' : 'var(--yellow)';
+    el.style.borderColor = total > 100 ? 'var(--red)' : 'var(--yellow)';
+    hint.textContent = total > 100 ? `+${(total-100).toFixed(1)} excedido` : `faltan ${(100-total).toFixed(1)}`;
+    hint.style.color = total > 100 ? 'var(--red)' : 'var(--yellow)';
+  }
+}
+
+async function guardarMetas() {
+  const tipo  = document.getElementById('metas-tipo').value;
+  const psel  = document.getElementById('metas-period').value;
+  const msgEl = document.getElementById('metas-save-msg');
+  if (!tipo || !psel) return;
+
+  const [mes, anio] = psel.split('|');
+  const kpis = Object.keys(KPI_META_LABELS);
+  msgEl.className = '';
+  msgEl.textContent = 'Guardando...';
+
+  let errors = 0;
+  for (const kpi of kpis) {
+    const meta    = parseFloat(document.getElementById(`meta-val-${kpi}`).value);
+    const peso    = parseFloat(document.getElementById(`meta-peso-${kpi}`).value);
+    const inverso = document.getElementById(`meta-inv-${kpi}`).checked ? 1 : 0;
+
+    if (isNaN(meta) || isNaN(peso)) continue;
+
+    try {
+      const res = await fetch('/api/metas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo, mes, anio: parseInt(anio), kpi, meta, peso, inverso }),
+      });
+      const data = await res.json();
+      if (!data.ok) errors++;
+      else {
+        // Clear changed style
+        const inp = document.getElementById(`meta-val-${kpi}`);
+        if (inp) inp.classList.remove('changed');
+        const inp2 = document.getElementById(`meta-peso-${kpi}`);
+        if (inp2) inp2.classList.remove('changed');
+      }
+    } catch(_) { errors++; }
+  }
+
+  if (errors === 0) {
+    msgEl.className = 'metas-save-msg';
+    msgEl.textContent = '✓ Metas guardadas';
+    setTimeout(() => { msgEl.textContent = ''; }, 3000);
+  } else {
+    msgEl.className = 'metas-save-err';
+    msgEl.textContent = `✕ ${errors} error(es) al guardar`;
+  }
+}
+
+async function copiarMetasAnterior() {
+  const tipo  = document.getElementById('metas-tipo').value;
+  const psel  = document.getElementById('metas-period').value;
+  const msgEl = document.getElementById('metas-save-msg');
+  if (!tipo || !psel) return;
+
+  const [mes, anio] = psel.split('|');
+  const anioInt = parseInt(anio);
+  const mesIdx  = MES_ORDER.indexOf(mes);
+
+  // Previous month
+  let prevMes, prevAnio;
+  if (mesIdx === 0) { prevMes = MES_ORDER[11]; prevAnio = anioInt - 1; }
+  else              { prevMes = MES_ORDER[mesIdx - 1]; prevAnio = anioInt; }
+
+  msgEl.className = '';
+  msgEl.textContent = `Copiando desde ${periodLabel(prevMes, prevAnio)}...`;
+
+  try {
+    const list = await fetch(`/api/metas?tipo=${encodeURIComponent(tipo)}&mes=${prevMes}&anio=${prevAnio}`).then(r => r.json());
+    if (!list.length) {
+      msgEl.className = 'metas-save-err';
+      msgEl.textContent = `No hay metas de ${periodLabel(prevMes, prevAnio)} para copiar`;
+      return;
+    }
+    list.forEach(m => { metasData[m.kpi] = { meta: m.meta, peso: m.peso, inverso: m.inverso }; });
+    renderMetasTable();
+    msgEl.className = 'metas-save-msg';
+    msgEl.textContent = `✓ Copiado desde ${periodLabel(prevMes, prevAnio)} — revisa y guarda`;
+  } catch(e) {
+    msgEl.className = 'metas-save-err';
+    msgEl.textContent = 'Error al copiar: ' + e.message;
+  }
+}
+
+// ── STATUS ────────────────────────────────────────────────────────────────────
+
+async function loadStatus() {
+  let data = { meses: [] };
+  try { data = await fetch('/api/status').then(r => r.json()); } catch(_) {}
+  renderStatus(data.meses || []);
+  // Cargar mapeos del período más reciente
+  const meses = data.meses || [];
+  if (meses.length) {
+    const last = meses[meses.length - 1];
+    await loadMappings(last.mes, last.anio);
+  }
+}
+
+let mappingCollapsed = true;
+
+function toggleMappingPanel() {
+  mappingCollapsed = !mappingCollapsed;
+  document.getElementById('mapping-collapsible').style.display = mappingCollapsed ? 'none' : '';
+  document.getElementById('mapping-toggle-icon').textContent   = mappingCollapsed ? '▼' : '▲';
+}
+
+const FUENTE_COLOR = { calidad: 'var(--accent)', recontacto: 'var(--yellow)' };
+
+async function loadMappings(mes, anio) {
+  const section = document.getElementById('mapping-section');
+  const body    = document.getElementById('mapping-body');
+  const badge   = document.getElementById('mapping-count-badge');
+  let rows = [];
+  try {
+    rows = await fetch(`/api/nombre_mapping?mes=${mes}&anio=${anio}`).then(r => r.json());
+  } catch(_) {}
+
+  if (!rows.length) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = '';
+  badge.textContent = `${rows.length} mapeo${rows.length !== 1 ? 's' : ''}`;
+
+  // Agrupar por fuente para separadores visuales
+  let lastFuente = null;
+  body.innerHTML = rows.map(r => {
+    let sep = '';
+    if (r.fuente !== lastFuente) {
+      lastFuente = r.fuente;
+      sep = `<tr style="background:rgba(255,255,255,0.03)">
+        <td colspan="4" style="padding:6px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:${FUENTE_COLOR[r.fuente]||'var(--muted)'}">
+          ${esc(r.fuente)}
+        </td></tr>`;
+    }
+    return sep + `<tr style="border-top:1px solid var(--border)">
+      <td style="padding:9px 16px;font-size:11px;color:${FUENTE_COLOR[r.fuente]||'var(--muted)'};white-space:nowrap">${esc(r.fuente)}</td>
+      <td style="padding:9px 16px;color:var(--yellow)">${esc(r.nombre_original)}</td>
+      <td style="padding:9px 6px;color:var(--muted)">→</td>
+      <td style="padding:9px 16px;font-weight:600">${esc(r.nombre_mapeado)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStatus(meses) {
+  const grid = document.getElementById('status-grid');
+  if (!meses.length) {
+    grid.innerHTML = '<div class="no-data" style="grid-column:1/-1">No hay datos cargados aún.</div>';
+    return;
+  }
+  grid.innerHTML = meses.map(m => {
+    const updated = m.updated_at ? new Date(m.updated_at).toLocaleString('es-CL') : '—';
+    return `<div class="status-card">
+      <div class="status-card-title">${periodLabel(m.mes, m.anio)}</div>
+      <div class="status-row"><span class="label">Agentes</span><span class="value">${m.agentes}</span></div>
+      <div class="status-row"><span class="label">Registros NPS</span><span class="value">${m.nps_registros.toLocaleString()}</span></div>
+      <div class="status-row"><span class="label">Calidad</span><span class="value" style="color:${m.tiene_calidad?'var(--green)':'var(--muted)'}">${m.tiene_calidad?m.calidad_agentes+' agentes':'Pendiente'}</span></div>
+      <div class="status-updated">Actualizado: ${updated}</div>
+    </div>`;
+  }).join('');
+
+  renderHistoryLists(meses);
+}
+
+function renderHistoryLists(meses) {
+  const histInd = document.getElementById('hist-ind');
+  const histNps = document.getElementById('hist-nps');
+  const histCal = document.getElementById('hist-cal');
+  if (meses.length) {
+    histInd.innerHTML = meses.map(m =>
+      `<div class="history-item"><div class="history-dot"></div>${periodLabel(m.mes, m.anio)} — ${m.agentes} agentes</div>`
+    ).join('');
+    histNps.innerHTML = meses.map(m =>
+      `<div class="history-item">
+        <div class="history-dot" style="background:${m.nps_registros > 0 ? 'var(--green)' : 'var(--muted)'}"></div>
+        ${periodLabel(m.mes, m.anio)} — ${m.nps_registros > 0 ? m.nps_registros.toLocaleString() + ' registros' : 'Sin datos NPS'}
+      </div>`
+    ).join('');
+    histCal.innerHTML = meses.map(m =>
+      `<div class="history-item">
+        <div class="history-dot" style="background:${m.tiene_calidad ? 'var(--green)' : 'var(--muted)'}"></div>
+        ${periodLabel(m.mes, m.anio)} — ${m.tiene_calidad ? m.calidad_agentes + ' agentes' : 'Sin datos'}
+      </div>`
+    ).join('');
+  }
+}
+
+// ── UPLOAD ────────────────────────────────────────────────────────────────────
+
+function setupDropZones() {
+  setupZone('ind', document.getElementById('zone-ind'), document.getElementById('file-ind'));
+  setupZone('nps', document.getElementById('zone-nps'), document.getElementById('file-nps'));
+  setupZone('cal', document.getElementById('zone-cal'), document.getElementById('file-cal'));
+  setupZone('rec', document.getElementById('zone-rec'), document.getElementById('file-rec'));
+  setupZone('ind-cierre', document.getElementById('zone-ind-cierre'), document.getElementById('file-ind-cierre'));
+}
+
+function setupZone(type, zone, input) {
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!zone.classList.contains('disabled')) zone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer?.files[0];
+    if (file && !zone.classList.contains('disabled')) handleFile(file, type);
+  });
+  input.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0], type);
+    e.target.value = '';
+  });
+}
+
+async function handleFile(file, type) {
+  if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    showError(type, 'Solo se aceptan archivos .xlsx');
+    return;
+  }
+  showSpinner(type, `Procesando ${file.name}...`);
+
+  if (type === 'ind') {
+    await uploadIndicadores(file);
+  } else if (type === 'nps') {
+    await uploadNPS(file);
+  } else if (type === 'cal') {
+    await uploadCalidad(file);
+  } else if (type === 'rec') {
+    await uploadRecontacto(file);
+  } else if (type === 'ind-cierre') {
+    await uploadIndCierre(file);
+  }
+}
+
+async function uploadIndicadores(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res  = await fetch('/api/upload/indicadores', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.needs_confirm) {
+      hideStatus('ind');
+      showConfirm('ind', data.mes, data.anio, data.existing);
+    } else if (data.ok) {
+      showSuccess('ind', `${periodLabel(data.mes, data.anio)} — ${data.agentes_cargados} agentes cargados`);
+      await refreshAll();
+    } else {
+      showError('ind', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('ind', 'Error de red: ' + e.message);
+  }
+}
+
+async function uploadIndCierre(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res  = await fetch('/api/upload/indicadores_cierre', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.needs_confirm) {
+      showConfirmCierre(data.mes, data.anio, data.existing);
+    } else if (data.ok) {
+      showSuccess('ind-cierre', `${periodLabel(data.mes, data.anio)} — ${data.agentes_cargados} agentes cargados`);
+      await loadCierres();
+    } else {
+      showError('ind-cierre', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('ind-cierre', 'Error de red: ' + e.message);
+  }
+}
+
+function showConfirmCierre(mes, anio, existing) {
+  const el = document.getElementById('status-ind-cierre');
+  el.innerHTML = `<div class="status-error" style="border-color:var(--yellow)">
+    <div class="err-label" style="color:var(--yellow)">⚠ Ya existen datos</div>
+    <div class="err-detail">Ya hay datos de ${periodLabel(mes, anio)} (${existing} agentes). ¿Deseas reemplazarlos?</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn-primary" style="font-size:12px;padding:6px 14px" onclick="confirmUploadCierre()">Sí, reemplazar</button>
+      <button class="btn-retry" onclick="resetZone('ind-cierre')">Cancelar</button>
+    </div>
+  </div>`;
+  el.classList.add('show');
+}
+
+async function confirmUploadCierre() {
+  showSpinner('ind-cierre', 'Reemplazando datos...');
+  try {
+    const res  = await fetch('/api/upload/indicadores_cierre?force=1', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      showSuccess('ind-cierre', `${periodLabel(data.mes, data.anio)} — ${data.agentes_cargados} agentes reemplazados`);
+      await Promise.all([loadCierres(), loadActualizaciones()]);
+    } else {
+      showError('ind-cierre', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('ind-cierre', 'Error de red: ' + e.message);
+  }
+}
+
+async function confirmUpload(type) {
+  hideConfirm(type);
+  showSpinner(type, 'Reemplazando datos...');
+  try {
+    const res  = await fetch('/api/upload/indicadores?force=1', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      showSuccess('ind', `${periodLabel(data.mes, data.anio)} — ${data.agentes_cargados} agentes reemplazados`);
+      await refreshAll();
+    } else {
+      showError('ind', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('ind', 'Error de red: ' + e.message);
+  }
+}
+
+function cancelConfirm(type) {
+  hideConfirm(type);
+}
+
+async function uploadNPS(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res  = await fetch('/api/upload/nps', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.ok) {
+      const periodos = (data.periodos || []).map(p => periodLabel(p.mes, p.anio)).join(', ');
+      showSuccess('nps', `${data.registros_cargados.toLocaleString()} registros cargados${periodos ? ' — ' + periodos : ''}`);
+      await refreshAll();
+    } else {
+      showError('nps', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('nps', 'Error de red: ' + e.message);
+  }
+}
+
+async function uploadCalidad(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res  = await fetch('/api/upload/calidad', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.ok) {
+      let msg = `${data.actualizados} agentes actualizados — ${periodLabel(data.mes, data.anio)}`;
+      if (data.advertencia) msg += ` ⚠ ${data.advertencia}`;
+      showSuccess('cal', msg);
+      await refreshAll();
+    } else {
+      showError('cal', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('cal', 'Error de red: ' + e.message);
+  }
+}
+
+async function uploadRecontacto(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res  = await fetch('/api/upload/recontacto', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.ok) {
+      showSuccess('rec', `${data.registros_cargados} agentes cargados — ${periodLabel(data.mes, data.anio)}`);
+      await refreshAll();
+    } else {
+      showError('rec', data.error || 'Error desconocido');
+    }
+  } catch(e) {
+    showError('rec', 'Error de red: ' + e.message);
+  }
+}
+
+async function refreshAll() {
+  await Promise.all([loadStatus(), loadMeses(), loadSupervisores(), loadActualizaciones()]);
+}
+
+// ── UI HELPERS ────────────────────────────────────────────────────────────────
+
+function showSpinner(type, msg) {
+  const el = document.getElementById(`status-${type}`);
+  el.innerHTML = `<div class="status-spinner"><div class="spinner"></div>${esc(msg)}</div>`;
+  el.classList.add('show');
+}
+
+function hideStatus(type) {
+  const el = document.getElementById(`status-${type}`);
+  el.innerHTML = '';
+  el.classList.remove('show');
+}
+
+function showSuccess(type, detail) {
+  const el = document.getElementById(`status-${type}`);
+  el.innerHTML = `<div class="status-success" style="position:relative">
+    <button onclick="hideStatus('${type}')" title="Cerrar" style="position:absolute;top:4px;right:6px;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;line-height:1">✕</button>
+    <div class="ok-badge">✓ CARGADO EXITOSAMENTE</div>
+    <div class="ok-detail">${esc(detail)}</div>
+  </div>`;
+  el.classList.add('show');
+}
+
+function showError(type, msg) {
+  const el = document.getElementById(`status-${type}`);
+  el.innerHTML = `<div class="status-error">
+    <div class="err-label">✕ ERROR</div>
+    <div class="err-detail">${esc(msg)}</div>
+    <button class="btn-retry" onclick="resetZone('${type}')">Intentar de nuevo</button>
+  </div>`;
+  el.classList.add('show');
+}
+
+function showConfirm(type, mes, anio, existing) {
+  const box = document.getElementById(`confirm-${type}`);
+  const msg = document.getElementById(`confirm-${type}-msg`);
+  if (msg) msg.textContent = `Ya hay datos de ${periodLabel(mes, anio)} (${existing} agentes). ¿Deseas reemplazarlos?`;
+  box.classList.add('show');
+}
+
+function hideConfirm(type) {
+  const box = document.getElementById(`confirm-${type}`);
+  if (box) box.classList.remove('show');
+}
+
+function resetZone(type) {
+  hideStatus(type);
+}
+
+function exportarCSV() {
+  const { agentes, sortKey, sortDir, currentMes, currentAnio } = teamState;
+  if (!agentes.length) return;
+
+  const sorted = [...agentes].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av === null || av === undefined) return 1;
+    if (bv === null || bv === undefined) return -1;
+    if (typeof av === 'string') return sortDir * av.localeCompare(bv);
+    return sortDir * (av - bv);
+  });
+
+  const headers = ['Ejecutivo','Supervisor','NPS','Productividad (ch/h)','Resolutividad','TMO (min)','T. Activo','Calidad','Recontacto','Atenciones','Puntaje'];
+  const rows = sorted.map(a => [
+    a.agente,
+    a.supervisor || '',
+    a.nps   !== null ? (a.nps * 100).toFixed(1)   : '',
+    a.productividad !== null ? a.productividad.toFixed(1) : '',
+    a.resolutividad !== null ? (a.resolutividad * 100).toFixed(1) : '',
+    a.tmo   !== null ? a.tmo.toFixed(1)            : '',
+    a.tiempo_activo !== null ? (a.tiempo_activo * 100).toFixed(1) : '',
+    a.calidad       !== null && a.calidad !== undefined ? (a.calidad * 100).toFixed(1) : '',
+    a.recontacto    !== null && a.recontacto !== undefined ? (a.recontacto * 100).toFixed(1) : '',
+    a.atenciones    !== null ? a.atenciones        : '',
+    a.puntaje       !== null && a.puntaje !== undefined ? a.puntaje.toFixed(1) : '',
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `equipo_${currentMes || 'export'}_${currentAnio || ''}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── CIERRES ───────────────────────────────────────────────────────────────────
+let cierreState = { mes: '', anio: '', agentes: [], tramos: [], filtros: null };
+let cierreSort  = { key: 'agente', dir: 1 };  // dir: 1=asc, -1=desc
+
+function sortCierre(key) {
+  if (cierreSort.key === key) cierreSort.dir *= -1;
+  else { cierreSort.key = key; cierreSort.dir = 1; }
+  // Actualizar iconos
+  ['agente','tipo','puntaje','tramo_num','estado','dias_trabajados','monto_calculado','monto_a_cargar'].forEach(k => {
+    const el = document.getElementById('sort-icon-' + k);
+    if (el) el.textContent = k === cierreSort.key ? (cierreSort.dir === 1 ? ' ▲' : ' ▼') : '';
+  });
+  renderCierreTable(cierreState.agentes);
+}
+
+async function loadCierres() {
+  const { mes, anio } = cierreState;
+  if (!mes || !anio) return;
+  const msgEl = document.getElementById('cierre-load-msg');
+  if (msgEl) { msgEl.textContent = 'Cargando...'; }
+  try {
+    const [tramosData, cierreData, filtrosRes] = await Promise.all([
+      fetch(`/api/tramos?mes=${MONTH_ORDER_NUM[mes]}&anio=${anio}`).then(r => r.json()),
+      fetch(`/api/cierre?mes=${mes}&anio=${anio}`).then(r => r.json()),
+      fetch(`/api/cierre_filtros?mes=${mes}&anio=${anio}`).then(r => r.json()).catch(() => ({ filtros: null })),
+    ]);
+    cierreState.tramos  = tramosData;
+    cierreState.filtros = filtrosRes.filtros || null;
+    // La respuesta es ahora {agentes:[...], has_cierre_file:bool} o lista legacy
+    if (cierreData && cierreData.error) {
+      if (msgEl) { msgEl.textContent = 'Error API: ' + cierreData.error; msgEl.style.color = 'var(--red)'; }
+      console.error('GET /api/cierre error:', cierreData.error);
+      return;
+    }
+    const agentesData = Array.isArray(cierreData) ? cierreData : (cierreData.agentes || []);
+    const hasCierreFile = Array.isArray(cierreData) ? false : (cierreData.has_cierre_file === true);
+    cierreState.agentes = agentesData;
+    renderTramosEditor(cierreState.tramos);
+    renderCierreTable(cierreState.agentes);
+    renderCierreScoreCard(cierreState.agentes);
+    renderCierreFiltrosBanner();
+    if (msgEl) { msgEl.textContent = `${cierreState.agentes.length} ejecutivos`; }
+    // Mostrar/ocultar banner de advertencia
+    const bannerEl = document.getElementById('banner-cierre-acumulado');
+    if (bannerEl) { bannerEl.style.display = hasCierreFile ? 'none' : 'block'; }
+  } catch(e) {
+    if (msgEl) { msgEl.textContent = 'Error: ' + e.message; }
+  }
+}
+
+const MONTH_ORDER_NUM = {
+  Jan:1, Feb:2, Mar:3, Apr:4, May:5, Jun:6,
+  Jul:7, Aug:8, Sep:9, Oct:10, Nov:11, Dec:12,
+};
+
+function renderTramosEditor(tramos) {
+  const body = document.getElementById('tramos-editor-body');
+  if (!body) return;
+  if (!tramos || !tramos.length) {
+    body.innerHTML = '<tr><td colspan="4" class="no-data">Sin tramos configurados para este período.</td></tr>';
+    return;
+  }
+  // Ensure exactly 5 rows
+  const rows = [1,2,3,4,5].map(num => {
+    const t = tramos.find(x => x.tramo_num === num) || { tramo_num: num, desde: '', hasta: '', monto_cop: '' };
+    return `<tr>
+      <td>${tramoBadgeHtml(num)}</td>
+      <td><input type="number" step="0.01" class="cierre-input" id="tramo-desde-${num}" value="${esc(t.desde)}" style="width:80px"></td>
+      <td><input type="number" step="0.01" class="cierre-input" id="tramo-hasta-${num}" value="${esc(t.hasta)}" style="width:80px"></td>
+      <td><input type="number" step="1000" class="cierre-input" id="tramo-monto-${num}" value="${esc(t.monto_cop)}" style="width:100px"></td>
+    </tr>`;
+  });
+  body.innerHTML = rows.join('');
+}
+
+function tramoBadgeHtml(num) {
+  if (!num) return '<span style="color:var(--muted)">—</span>';
+  return `<span class="tramo-badge tramo-t${num}">T${num}</span>`;
+}
+
+function puntajeClass(pts) {
+  if (pts === null || pts === undefined) return '';
+  if (pts >= 103.5) return 'pts-t5';
+  if (pts >= 99.5)  return 'pts-t3';
+  if (pts >= 97.5)  return 'pts-t2';
+  return 'pts-t1';
+}
+
+function fmtCOP(v) {
+  if (v === null || v === undefined) return '—';
+  return '$' + Number(v).toLocaleString('es-CO');
+}
+
+function renderCierreTable(agentes) {
+  const body   = document.getElementById('cierre-body');
+  const footer = document.getElementById('cierre-footer');
+  const cntEl  = document.getElementById('cierre-filter-count');
+  if (!body) return;
+  if (!agentes || !agentes.length) {
+    body.innerHTML = '<tr><td colspan="10" class="no-data">No hay datos para este período.</td></tr>';
+    if (footer) footer.innerHTML = '';
+    return;
+  }
+
+  // Filtros y búsqueda
+  const q       = (document.getElementById('cierre-search')?.value       || '').toLowerCase().trim();
+  const fTipo   = (document.getElementById('cierre-filter-tipo')?.value   || '');
+  const fEstado = (document.getElementById('cierre-filter-estado')?.value || '');
+  const fTramo  = (document.getElementById('cierre-filter-tramo')?.value  || '');
+
+  let visible = agentes.filter(a => {
+    if (q       && !(a.agente||'').toLowerCase().includes(q)) return false;
+    if (fTipo   && a.tipo !== fTipo)   return false;
+    if (fEstado && a.estado !== fEstado) return false;
+    if (fTramo === '0' && a.tramo_num) return false;
+    if (fTramo && fTramo !== '0' && a.tramo_num !== parseInt(fTramo)) return false;
+    return true;
+  });
+
+  // Ordenar
+  const { key, dir } = cierreSort;
+  visible.sort((a, b) => {
+    const va = a[key], vb = b[key];
+    if (va === null || va === undefined) return 1;
+    if (vb === null || vb === undefined) return -1;
+    return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * dir;
+  });
+
+  if (cntEl) cntEl.textContent = visible.length < agentes.length
+    ? `${visible.length} de ${agentes.length}` : `${agentes.length} ejecutivos`;
+
+  if (!visible.length) {
+    body.innerHTML = '<tr><td colspan="10" class="no-data">Sin resultados.</td></tr>';
+    if (footer) footer.innerHTML = ''; return;
+  }
+
+  const sorted = visible;
+  body.innerHTML = sorted.map((a, idx) => {
+    const noVigente = a.estado && a.estado !== 'Vigente';
+    const rowCls = noVigente ? 'tr-no-vigente' : '';
+    const ptsCls = puntajeClass(a.puntaje);
+    const fuenteIcon = a.fuente_puntaje === 'cierre' ? '<span title="Indicadores de Cierre" style="color:var(--green);font-size:10px;margin-left:4px">●</span>' : a.fuente_puntaje === 'acumulado' ? '<span title="Indicadores Acumulados (fallback)" style="color:var(--yellow);font-size:10px;margin-left:4px">●</span>' : '';
+    const ptsStr = a.puntaje !== null && a.puntaje !== undefined ? `<span class="${ptsCls}">${a.puntaje.toFixed(1)}</span>${fuenteIcon}` : '<span style="color:var(--muted)">—</span>';
+    const tramoBadge = tramoBadgeHtml(a.tramo_num);
+    const pDia = (a.monto_calculado !== null && a.monto_calculado !== undefined) ? Math.round(a.monto_calculado / 30) : null;
+    const realIdx = agentes.indexOf(a);
+    return `<tr class="${rowCls}" id="cierre-row-${realIdx}">
+      <td style="font-weight:600">${esc(a.agente)}</td>
+      <td style="color:var(--muted);font-size:12px">${esc(a.rut || '—')}</td>
+      <td><span style="font-size:11px;color:var(--muted)">${esc(a.tipo || '—')}</span></td>
+      <td>${ptsStr}</td>
+      <td>${tramoBadge}</td>
+      <td style="white-space:nowrap">
+        <select class="cierre-select" onchange="updateCierre(${realIdx}, 'estado', this.value)">
+          <option value="Vigente"      ${a.estado==='Vigente'?'selected':''}>Vigente</option>
+          <option value="Capacitación" ${a.estado==='Capacitación'?'selected':''}>Capacitación</option>
+          <option value="Back Up"      ${a.estado==='Back Up'?'selected':''}>Back Up</option>
+          <option value="Licencia"     ${a.estado==='Licencia'?'selected':''}>Licencia</option>
+          <option value="Otro"         ${a.estado==='Otro'?'selected':''}>Otro</option>
+        </select>
+        ${['Capacitación','Back Up'].includes(a.estado) ? `
+        <select class="cierre-select" style="margin-top:4px;width:100%" title="Tramo asignado"
+          onchange="updateCierre(${realIdx}, 'tramo_override', this.value ? parseInt(this.value) : null)">
+          <option value="" ${!a.tramo_override?'selected':''}>— Tramo —</option>
+          ${[1,2,3,4,5].map(n=>`<option value="${n}" ${a.tramo_override===n?'selected':''}>T${n} — ${cierreState.tramos.find?.(t=>t.tramo_num===n)?.monto_cop ? '$'+Number(cierreState.tramos.find(t=>t.tramo_num===n).monto_cop).toLocaleString('es-CO') : ''}</option>`).join('')}
+        </select>` : ''}
+        ${a.estado === 'Back Up' ? `
+        <div style="margin-top:6px;display:flex;align-items:center;gap:4px">
+          <span style="font-size:11px;color:var(--muted);white-space:nowrap">T. Activo:</span>
+          <input type="number" min="0" max="100" step="0.1" class="cierre-input" style="width:64px"
+            placeholder="${a.tiempo_activo !== null && a.tiempo_activo !== undefined ? (a.tiempo_activo*100).toFixed(1) : '—'}"
+            value="${a.tiempo_activo_override !== null && a.tiempo_activo_override !== undefined ? (a.tiempo_activo_override*100).toFixed(1) : ''}"
+            title="Ingresa el % de tiempo activo para el cálculo de puntaje"
+            onchange="updateCierre(${realIdx}, 'tiempo_activo_override', this.value !== '' ? parseFloat(this.value)/100 : null)">
+          <span style="font-size:11px;color:var(--muted)">%</span>
+        </div>` : ''}
+      </td>
+      <td>
+        <input type="number" min="1" max="31" class="cierre-input" value="${a.dias_trabajados||30}" onchange="updateCierre(${realIdx}, 'dias_trabajados', parseInt(this.value))">
+      </td>
+      <td id="cierre-monto-calc-${realIdx}" style="color:var(--text)">${fmtCOP(a.monto_calculado)}</td>
+      <td id="cierre-pdia-${realIdx}" style="color:var(--muted);font-size:12px">${fmtCOP(pDia)}</td>
+      <td id="cierre-total-${realIdx}" style="font-weight:700;color:var(--green)">${fmtCOP(a.monto_a_cargar)}</td>
+    </tr>`;
+  }).join('');
+
+  // Footer totals
+  if (footer) {
+    const total = agentes.reduce((s, a) => s + (a.monto_a_cargar || 0), 0);
+    const cntVig = agentes.filter(a => a.estado === 'Vigente').length;
+    const cntCap = agentes.filter(a => a.estado === 'Capacitación').length;
+    const cntLic = agentes.filter(a => a.estado === 'Licencia').length;
+    const cntOtro = agentes.filter(a => a.estado === 'Otro').length;
+    footer.innerHTML = `<tr>
+      <td colspan="5" style="color:var(--muted);font-size:12px">
+        ${agentes.length} ejecutivos — Vigente: ${cntVig} · Cap: ${cntCap} · Lic: ${cntLic} · Otro: ${cntOtro}
+      </td>
+      <td></td><td></td><td></td><td></td>
+      <td style="color:var(--green);font-size:14px">${fmtCOP(total)}</td>
+    </tr>`;
+  }
+}
+
+async function guardarTramos() {
+  const psel = document.getElementById('tramos-period');
+  if (!psel || !psel.value) return;
+  const [mes, anio] = psel.value.split('|');
+  const msgEl = document.getElementById('tramos-save-msg');
+  const tramos = [1,2,3,4,5].map(num => ({
+    tramo_num: num,
+    desde: parseFloat(document.getElementById(`tramo-desde-${num}`)?.value) || 0,
+    hasta: parseFloat(document.getElementById(`tramo-hasta-${num}`)?.value) || 0,
+    monto_cop: parseInt(document.getElementById(`tramo-monto-${num}`)?.value) || 0,
+  }));
+  try {
+    const res = await fetch('/api/tramos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mes: MONTH_ORDER_NUM[mes], anio: parseInt(anio), tramos }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      if (msgEl) { msgEl.textContent = '✓ Tramos guardados'; msgEl.className = 'metas-save-msg'; }
+      cierreState.tramos = tramos;
+      setTimeout(() => { if (msgEl && msgEl.className === 'metas-save-msg') msgEl.textContent = ''; }, 3000);
+    } else {
+      if (msgEl) { msgEl.textContent = '✕ Error: ' + (data.error||''); msgEl.className = 'metas-save-err'; }
+    }
+  } catch(e) {
+    if (msgEl) { msgEl.textContent = '✕ ' + e.message; msgEl.className = 'metas-save-err'; }
+  }
+}
+
+async function guardarCierreTodo() {
+  const { mes, anio, agentes } = cierreState;
+  if (!mes || !anio || !agentes.length) return;
+  const msgEl = document.getElementById('cierre-save-msg');
+  msgEl.textContent = 'Guardando…';
+  msgEl.style.color = 'var(--muted)';
+
+  let ok = 0, err = 0;
+  for (const a of agentes) {
+    try {
+      const res = await fetch('/api/cierre', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agente:                  a.agente,
+          mes,
+          anio:                    parseInt(anio),
+          dias_trabajados:         a.dias_trabajados || 30,
+          estado:                  a.estado || 'Vigente',
+          tramo_override:          a.tramo_override || null,
+          tiempo_activo_override:  a.tiempo_activo_override ?? null,
+        }),
+      });
+      const data = await res.json();
+      data && !data.error ? ok++ : err++;
+    } catch(_) { err++; }
+  }
+
+  if (err === 0) {
+    msgEl.textContent = `✔ ${ok} ejecutivos guardados`;
+    msgEl.style.color = 'var(--green)';
+    setTimeout(() => { msgEl.textContent = ''; }, 3500);
+  } else {
+    msgEl.textContent = `${ok} guardados · ${err} errores — revisa conexión`;
+    msgEl.style.color = 'var(--red)';
+  }
+}
+
+async function updateCierre(idx, field, value) {
+  const agente = cierreState.agentes[idx];
+  if (!agente) return;
+  const { mes, anio } = cierreState;
+  // Calcular nuevo estado/tramo_override según el campo que cambió
+  const nuevoEstado         = field === 'estado'          ? value : (agente.estado || 'Vigente');
+  const nuevoTramoOverride  = field === 'tramo_override'  ? value : (agente.tramo_override || null);
+  const nuevoTAOverride     = field === 'tiempo_activo_override' ? value : (agente.tiempo_activo_override ?? null);
+  // Si el estado cambia a uno que no necesita override, limpiar
+  const overrideFinal   = ['Capacitación','Back Up'].includes(nuevoEstado) ? nuevoTramoOverride : null;
+  const taOverrideFinal = nuevoEstado === 'Back Up' ? nuevoTAOverride : null;
+
+  const payload = {
+    agente: agente.agente,
+    mes,
+    anio: parseInt(anio),
+    dias_trabajados:         field === 'dias_trabajados' ? value : (agente.dias_trabajados || 30),
+    estado:                  nuevoEstado,
+    tramo_override:          overrideFinal,
+    tiempo_activo_override:  taOverrideFinal,
+  };
+  try {
+    const res = await fetch('/api/cierre', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data && !data.error) {
+      cierreState.agentes[idx] = data;
+      // Si cambia estado → re-renderizar tabla completa (muestra/oculta selector de tramo)
+      if (field === 'estado') {
+        renderCierreTable(cierreState.agentes);
+      } else {
+        // Solo actualizar celdas de montos
+        const pDia = (data.monto_calculado !== null && data.monto_calculado !== undefined) ? Math.round(data.monto_calculado / 30) : null;
+        const mc  = document.getElementById(`cierre-monto-calc-${idx}`);
+        const pd  = document.getElementById(`cierre-pdia-${idx}`);
+        const tot = document.getElementById(`cierre-total-${idx}`);
+        if (mc)  mc.textContent  = fmtCOP(data.monto_calculado);
+        if (pd)  pd.textContent  = fmtCOP(pDia);
+        if (tot) tot.textContent = fmtCOP(data.monto_a_cargar);
+        const row = document.getElementById(`cierre-row-${idx}`);
+        if (row) row.className = (data.estado && data.estado !== 'Vigente') ? 'tr-no-vigente' : '';
+      }
+      // Refresh footer
+      const footer = document.getElementById('cierre-footer');
+      if (footer) {
+        const agentes = cierreState.agentes;
+        const total   = agentes.reduce((s,a) => s + (a.monto_a_cargar||0), 0);
+        const cntVig  = agentes.filter(a => a.estado==='Vigente').length;
+        const cntCap  = agentes.filter(a => a.estado==='Capacitación').length;
+        const cntBU   = agentes.filter(a => a.estado==='Back Up').length;
+        const cntLic  = agentes.filter(a => a.estado==='Licencia').length;
+        const cntOtro = agentes.filter(a => a.estado==='Otro').length;
+        footer.innerHTML = `<tr>
+          <td colspan="5" style="color:var(--muted);font-size:12px">
+            ${agentes.length} ejecutivos — Vigente: ${cntVig} · Cap: ${cntCap} · Back Up: ${cntBU} · Lic: ${cntLic} · Otro: ${cntOtro}
+          </td>
+          <td></td><td></td><td></td><td></td>
+          <td style="color:var(--green);font-size:14px">${fmtCOP(total)}</td>
+        </tr>`;
+      }
+    }
+  } catch(e) {
+    console.error('updateCierre error', e);
+  }
+}
+
+function exportarCierreExcel() {
+  const { agentes, mes, anio } = cierreState;
+  if (!agentes.length || !window.XLSX) return;
+
+  const headers = ['Ejecutivo','RUT','Tipo','Puntaje','Tramo','Estado','Días Trabajados','Monto Tramo','$/Día','Total'];
+  const dataRows = agentes.map(a => {
+    const pDia = a.monto_calculado != null ? Math.round(a.monto_calculado / 30) : '';
+    return [
+      a.agente   || '',
+      a.rut      || '',
+      a.tipo     || '',
+      a.puntaje  != null ? parseFloat(a.puntaje.toFixed(1)) : '',
+      a.tramo_num ? 'T' + a.tramo_num : '',
+      a.estado   || '',
+      a.dias_trabajados || 30,
+      a.monto_calculado != null ? a.monto_calculado : '',
+      pDia,
+      a.monto_a_cargar  != null ? a.monto_a_cargar  : '',
+    ];
+  });
+
+  // Fila de totales
+  const totalMonto = agentes.reduce((s,a) => s + (a.monto_a_cargar || 0), 0);
+  const totalRow   = ['TOTAL', '', '', '', '', '', '', '', '', totalMonto];
+
+  const wb = XLSX.utils.book_new();
+  const sheetData = [
+    [`Cierre de Mes — ${mes || ''} ${anio || ''}`],
+    [],
+    headers,
+    ...dataRows,
+    [],
+    totalRow,
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+  // Anchos de columna
+  ws['!cols'] = [
+    { wch: 32 }, // Ejecutivo
+    { wch: 14 }, // RUT
+    { wch: 10 }, // Tipo
+    { wch: 10 }, // Puntaje
+    { wch: 8  }, // Tramo
+    { wch: 14 }, // Estado
+    { wch: 8  }, // Días
+    { wch: 14 }, // Monto Tramo
+    { wch: 10 }, // $/Día
+    { wch: 14 }, // Total
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Cierres');
+  XLSX.writeFile(wb, `Cierres_${mes || 'export'}_${anio || ''}.xlsx`);
+}
+
+function exportarCierreCSV() {
+  const { agentes, mes, anio } = cierreState;
+  if (!agentes.length) return;
+  const headers = ['Ejecutivo','RUT','Tipo','Puntaje','Tramo','Estado','Días Trabajados','Monto Tramo','$/Día','Total'];
+  const rows = agentes.map(a => {
+    const pDia = a.monto_calculado !== null && a.monto_calculado !== undefined ? Math.round(a.monto_calculado/30) : '';
+    return [
+      a.agente || '',
+      a.rut || '',
+      a.tipo || '',
+      a.puntaje !== null && a.puntaje !== undefined ? a.puntaje.toFixed(1) : '',
+      a.tramo_num ? 'T' + a.tramo_num : '',
+      a.estado || '',
+      a.dias_trabajados || '',
+      a.monto_calculado !== null && a.monto_calculado !== undefined ? a.monto_calculado : '',
+      pDia,
+      a.monto_a_cargar !== null && a.monto_a_cargar !== undefined ? a.monto_a_cargar : '',
+    ];
+  });
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cierres_${mes||'export'}_${anio||''}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarRutsExcel() {
+  const input = document.createElement('input');
+  input.type  = 'file';
+  input.accept = '.xlsx,.xls';
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const msgEl = document.getElementById('cierre-save-msg');
+    msgEl.textContent = 'Importando RUTs…';
+    msgEl.style.color = 'var(--muted)';
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res  = await fetch('/api/upload/ruts', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.ok) {
+        msgEl.textContent = `✔ ${data.actualizados} RUTs importados`;
+        msgEl.style.color = 'var(--green)';
+        setTimeout(() => { msgEl.textContent = ''; }, 4000);
+        await loadCierres();
+      } else {
+        msgEl.textContent = '✕ ' + (data.error || 'Error desconocido');
+        msgEl.style.color = 'var(--red)';
+      }
+    } catch(err) {
+      msgEl.textContent = '✕ Error de red: ' + err.message;
+      msgEl.style.color = 'var(--red)';
+    }
+  };
+  input.click();
+}
+
+// Poblar selectores de período del tab cierres al cargar meses
+function populateCierrePeriod(meses) {
+  const opts = '<option value="">Selecciona un período...</option>' +
+    meses.map(m => `<option value="${m.mes}|${m.anio}">${periodLabel(m.mes, m.anio)}</option>`).join('');
+
+  // Selector tabla de cierres
+  const sel = document.getElementById('cierre-period');
+  if (sel) {
+    sel.innerHTML = opts;
+    if (meses.length) {
+      const last = meses[meses.length - 1];
+      sel.value = `${last.mes}|${last.anio}`;
+      cierreState.mes  = last.mes;
+      cierreState.anio = String(last.anio);
+    }
+    sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      const [mes, anio] = sel.value.split('|');
+      cierreState.mes  = mes;
+      cierreState.anio = anio;
+      loadCierres();
+    });
+  }
+
+  // Selector editor de tramos (independiente)
+  const tsel = document.getElementById('tramos-period');
+  if (tsel) {
+    tsel.innerHTML = opts;
+    if (meses.length) {
+      const last = meses[meses.length - 1];
+      tsel.value = `${last.mes}|${last.anio}`;
+    }
+    tsel.addEventListener('change', loadTramosForm);
+  }
+
+  // Selector indicadores de cierre sub-tab
+  const cisel = document.getElementById('ci-period');
+  if (cisel) {
+    cisel.innerHTML = opts;
+    if (meses.length) {
+      const last = meses[meses.length - 1];
+      cisel.value = `${last.mes}|${last.anio}`;
+    }
+  }
+}
+
+// ── TOP / BOTTOM EJECUTIVOS ───────────────────────────────────────────────────
+let topCollapsed = false;
+function toggleTopSection() {
+  topCollapsed = !topCollapsed;
+  document.getElementById('top-collapsible').style.display = topCollapsed ? 'none' : '';
+  document.getElementById('top-toggle-icon').textContent   = topCollapsed ? '▼' : '▲';
+}
+
+async function loadTopEjecutivos() {
+  const bestEl   = document.getElementById('top-best-body');
+  const bottomEl = document.getElementById('top-bottom-body');
+  const subtitle = document.getElementById('top-subtitle');
+  try {
+    const data = await fetch('/api/top_ejecutivos?n=5&meses=3').then(r => r.json());
+    if (data.error) throw new Error(data.error);
+
+    // Subtitle con períodos considerados
+    if (data.periodos && data.periodos.length) {
+      const MES_SHORT = {Jan:'Ene',Feb:'Feb',Mar:'Mar',Apr:'Abr',May:'May',Jun:'Jun',
+                         Jul:'Jul',Aug:'Ago',Sep:'Sep',Oct:'Oct',Nov:'Nov',Dec:'Dic'};
+      const labels = data.periodos.map(p => `${MES_SHORT[p.mes]||p.mes} ${p.anio}`).join(', ');
+      if (subtitle) subtitle.textContent = `Períodos considerados: ${labels} · Solo ejecutivos con ≥ 2 meses de datos`;
+    }
+
+    function renderList(el, list, isTop) {
+      if (!list.length) {
+        el.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Sin datos suficientes</div>';
+        return;
+      }
+      el.innerHTML = list.map((a, i) => {
+        const pts   = a.puntaje_avg;
+        const cls   = pts >= 85 ? 'var(--green)' : pts >= 70 ? 'var(--yellow)' : 'var(--red)';
+        const medal = isTop ? ['🥇','🥈','🥉','4°','5°'][i] : ['1°','2°','3°','4°','5°'][i];
+        const detalleTags = (a.detalle || []).map(d => {
+          const v   = d.valor;
+          const dc  = v >= 85 ? 'var(--green)' : v >= 70 ? 'var(--yellow)' : 'var(--red)';
+          return `<span style="font-size:10px;background:var(--bg-card2);border:1px solid var(--border);
+                    border-radius:4px;padding:1px 6px;white-space:nowrap">
+                    <span style="color:var(--muted)">${d.label}</span>
+                    <span style="color:${dc};font-weight:700;margin-left:3px">${v.toFixed(1)}</span>
+                  </span>`;
+        }).join('');
+        return `<div style="padding:10px 16px;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:16px;width:24px;text-align:center;flex-shrink:0">${medal}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.agente)}</div>
+              <div style="color:var(--muted);font-size:11px">${esc(a.supervisor||'')}</div>
+            </div>
+            <span style="font-size:18px;font-weight:800;color:${cls};flex-shrink:0">${pts.toFixed(1)}</span>
+          </div>
+          ${detalleTags ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;margin-left:36px">${detalleTags}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    renderList(bestEl,   data.top,    true);
+    renderList(bottomEl, data.bottom, false);
+  } catch(e) {
+    const msg = `<div style="padding:16px;color:var(--red);font-size:12px">Error: ${esc(e.message)}</div>`;
+    if (bestEl)   bestEl.innerHTML   = msg;
+    if (bottomEl) bottomEl.innerHTML = msg;
+  }
+}
+
+// ── TOP NPS ───────────────────────────────────────────────────────────────────
+let topNpsCollapsed = false;
+function toggleTopNpsSection() {
+  topNpsCollapsed = !topNpsCollapsed;
+  document.getElementById('top-nps-collapsible').style.display = topNpsCollapsed ? 'none' : '';
+  document.getElementById('top-nps-toggle-icon').textContent   = topNpsCollapsed ? '▼' : '▲';
+}
+
+async function loadTopNps() {
+  const bestEl   = document.getElementById('top-nps-best-body');
+  const bottomEl = document.getElementById('top-nps-bottom-body');
+  const subtitle = document.getElementById('top-nps-subtitle');
+  try {
+    const data = await fetch('/api/top_ejecutivos?n=5&meses=3&kpi=nps').then(r => r.json());
+    if (data.error) throw new Error(data.error);
+
+    if (data.periodos && data.periodos.length) {
+      const MES_SHORT = {Jan:'Ene',Feb:'Feb',Mar:'Mar',Apr:'Abr',May:'May',Jun:'Jun',
+                         Jul:'Jul',Aug:'Ago',Sep:'Sep',Oct:'Oct',Nov:'Nov',Dec:'Dic'};
+      const labels = data.periodos.map(p => `${MES_SHORT[p.mes]||p.mes} ${p.anio}`).join(', ');
+      if (subtitle) subtitle.textContent = `Períodos: ${labels} · Solo ejecutivos con ≥ 2 meses de datos`;
+    }
+
+    function renderNpsList(el, list, isTop) {
+      if (!list.length) {
+        el.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:13px;text-align:center">Sin datos suficientes</div>';
+        return;
+      }
+      el.innerHTML = list.map((a, i) => {
+        const pct   = (a.puntaje_avg * 100).toFixed(1);
+        const cls   = a.puntaje_avg >= 0.75 ? 'var(--green)' : a.puntaje_avg >= 0.60 ? 'var(--yellow)' : 'var(--red)';
+        const medal = isTop ? ['🥇','🥈','🥉','4°','5°'][i] : ['1°','2°','3°','4°','5°'][i];
+        const detalleTags = (a.detalle || []).map(d => {
+          const v  = d.valor * 100;
+          const dc = v >= 75 ? 'var(--green)' : v >= 60 ? 'var(--yellow)' : 'var(--red)';
+          return `<span style="font-size:10px;background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;white-space:nowrap">
+                    <span style="color:var(--muted)">${d.label}</span>
+                    <span style="color:${dc};font-weight:700;margin-left:3px">${v.toFixed(1)}%</span>
+                  </span>`;
+        }).join('');
+        return `<div style="padding:10px 16px;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:16px;width:24px;text-align:center;flex-shrink:0">${medal}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.agente)}</div>
+              <div style="font-size:11px;color:var(--muted)">${esc(a.supervisor||'')}</div>
+            </div>
+            <span style="font-size:18px;font-weight:800;color:${cls};flex-shrink:0">${pct}%</span>
+          </div>
+          ${detalleTags ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;margin-left:36px">${detalleTags}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    renderNpsList(bestEl,   data.top,    true);
+    renderNpsList(bottomEl, data.bottom, false);
+  } catch(e) {
+    const msg = `<div style="padding:16px;color:var(--red);font-size:12px">Error: ${esc(e.message)}</div>`;
+    if (bestEl)   bestEl.innerHTML   = msg;
+    if (bottomEl) bottomEl.innerHTML = msg;
+  }
+}
+
+// ── SCORE CARD DE CIERRE ──────────────────────────────────────────────────────
+let cierreScoreCollapsed = false;
+function toggleCierreScoreSection() {
+  cierreScoreCollapsed = !cierreScoreCollapsed;
+  document.getElementById('cierre-score-collapsible').style.display = cierreScoreCollapsed ? 'none' : '';
+  document.getElementById('cierre-score-toggle-icon').textContent   = cierreScoreCollapsed ? '▼' : '▲';
+}
+
+function renderCierreScoreCard(agentes) {
+  const section = document.getElementById('cierre-score-section');
+  const card    = document.getElementById('cierre-score-card');
+  if (!section || !card) return;
+
+  // Normalizar: los agentes de cierre usan 'tipo', no '_tipo'
+  const withTipo = agentes.map(a => ({ ...a, _tipo: a._tipo || a.tipo || null }));
+  const conPuntaje = withTipo.filter(a => a.puntaje !== null && a.puntaje !== undefined);
+  if (!conPuntaje.length) { section.style.display = 'none'; return; }
+
+  section.style.display = '';
+
+  const avgTotal = conPuntaje.reduce((s, a) => s + a.puntaje, 0) / conPuntaje.length;
+  const cls = avgTotal >= 85 ? 'green' : avgTotal >= 70 ? 'yellow' : 'red';
+  const total = conPuntaje.length;
+
+  // Agrupar por tipo
+  const tipoGrupos = {};
+  withTipo.forEach(a => {
+    const t = a._tipo || 'Sin asignar';
+    if (!tipoGrupos[t]) tipoGrupos[t] = [];
+    tipoGrupos[t].push(a);
+  });
+
+  const TIPO_ORDER = ['Antiguo', 'MES1', 'MES2', 'Sin asignar'];
+  const sortedTipos = Object.keys(tipoGrupos).sort((a,b) => {
+    const ia = TIPO_ORDER.indexOf(a), ib = TIPO_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const summaryCards = sortedTipos.map(tipo => {
+    const grupo = tipoGrupos[tipo];
+    const conP  = grupo.filter(a => a.puntaje !== null && a.puntaje !== undefined);
+    if (!conP.length) return '';
+    const avg  = conP.reduce((s,a) => s + a.puntaje, 0) / conP.length;
+    const clsT = avg >= 85 ? 'green' : avg >= 70 ? 'yellow' : 'red';
+    const pct2 = Math.min(100, avg);
+    const g2   = conP.filter(a => a.puntaje >= 85).length;
+    const y2   = conP.filter(a => a.puntaje >= 70 && a.puntaje < 85).length;
+    const r2   = conP.filter(a => a.puntaje < 70).length;
+    const n2   = conP.length;
+    const pG2  = (g2/n2*100).toFixed(0);
+    const pY2  = (y2/n2*100).toFixed(0);
+    const pR2  = (r2/n2*100).toFixed(0);
+    return `<div class="tipo-score-card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)">${esc(tipo)}</span>
+        <span style="font-size:11px;color:var(--muted)">${n2} ejecutivos</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:8px">
+        <span class="team-score-num ${clsT}" style="font-size:32px">${avg.toFixed(1)}</span>
+        <span class="team-score-max">/ 100 pts</span>
+      </div>
+      <div class="team-score-bar" style="margin-bottom:6px">
+        <div class="team-score-bar-fill" style="width:${pct2}%;background:var(--${clsT})"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="dist-bar" style="flex:1">
+          <div class="dist-bar-g" style="width:${pG2}%"></div>
+          <div class="dist-bar-y" style="width:${pY2}%"></div>
+          <div class="dist-bar-r" style="width:${pR2}%"></div>
+        </div>
+        <span style="font-size:11px;color:var(--muted);white-space:nowrap">${g2}▲ ${y2}~ ${r2}▼</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  card.innerHTML = `<div class="team-score-section">
+    <div class="team-score-top" style="margin-bottom:14px">
+      <span class="team-score-title">Puntaje por Tipo de Ejecutivo</span>
+      <span style="color:var(--muted);font-size:13px">${total} ejecutivos con puntaje · promedio general <strong style="color:var(--${cls})">${avgTotal.toFixed(1)} pts</strong></span>
+    </div>
+    <div class="tipo-score-cards-row">${summaryCards}</div>
+  </div>`;
+}
+
+// ── SUB-TABS (dentro de Cierres) ──────────────────────────────────────────────
+function switchSubtabCierre(subId, btnEl) {
+  ['cierre','indicadores'].forEach(id => {
+    const pane = document.getElementById('subtab-' + id);
+    const btn  = document.getElementById('subtab-btn-' + id);
+    if (pane) pane.style.display = 'none';
+    if (btn)  btn.classList.remove('active');
+  });
+  const pane = document.getElementById('subtab-' + subId);
+  if (pane) pane.style.display = 'block';
+  if (btnEl) btnEl.classList.add('active');
+  if (subId === 'indicadores') loadCierreIndicadores();
+}
+
+// ── INDICADORES DE CIERRE (sub-tab) ───────────────────────────────────────────
+let ciState = { agentes: [], sortKey: 'puntaje', sortDir: -1, filtros: null };
+
+function sortCI(key) {
+  if (ciState.sortKey === key) ciState.sortDir *= -1;
+  else { ciState.sortKey = key; ciState.sortDir = -1; }
+  document.querySelectorAll('#ci-team-table thead th').forEach(th => {
+    th.className = th.dataset.key === key ? (ciState.sortDir === -1 ? 'sort-desc' : 'sort-asc') : '';
+  });
+  renderCITable();
+}
+
+async function loadCierreIndicadores() {
+  const sel = document.getElementById('ci-period');
+  if (!sel || !sel.value) return;
+  const [mes, anio] = sel.value.split('|');
+  const body = document.getElementById('ci-body');
+  if (body) body.innerHTML = '<tr><td colspan="11" class="no-data">Cargando...</td></tr>';
+  try {
+    const [agentes, tiposRes, filtrosRes] = await Promise.all([
+      fetch(`/api/agentes?mes=${mes}&anio=${anio}&source=cierre`).then(r => r.json()),
+      fetch(`/api/tipo_ejecutivo?mes=${mes}&anio=${anio}`).then(r => r.json()).catch(() => []),
+      fetch(`/api/cierre_filtros?mes=${mes}&anio=${anio}`).then(r => r.json()).catch(() => ({ filtros: null })),
+    ]);
+    const tmap = {};
+    tiposRes.forEach(t => { tmap[t.agente] = t.tipo; });
+    agentes.forEach(a => { a._tipo = tmap[a.agente] || null; });
+    ciState.agentes = agentes;
+    ciState.filtros  = filtrosRes.filtros || null;
+    renderFiltrosBanner();
+    renderCITable();
+  } catch(e) {
+    if (body) body.innerHTML = '<tr><td colspan="11" class="no-data">Error al cargar datos.</td></tr>';
+  }
+}
+
+function renderFiltrosBanner() {
+  const el = document.getElementById('ci-filtros-banner');
+  if (!el) return;
+  const f = ciState.filtros;
+  if (!f) { el.style.display = 'none'; return; }
+  const lines = f.split('\n').filter(l => l.trim());
+  el.style.display = '';
+  el.innerHTML = `
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <span style="font-size:16px;flex-shrink:0">🔍</span>
+      <div>
+        <div style="font-weight:700;font-size:12px;color:var(--accent);margin-bottom:4px">Filtros aplicados al archivo de cierre</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.8">${lines.map(l => `<span style="display:inline-block;background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:1px 8px;margin:1px 3px 1px 0">${esc(l)}</span>`).join('')}</div>
+      </div>
+    </div>`;
+}
+
+function renderCierreFiltrosBanner() {
+  const el = document.getElementById('cierre-filtros-banner');
+  if (!el) return;
+  const f = cierreState.filtros;
+  if (!f) { el.style.display = 'none'; return; }
+  const lines = f.split('\n').filter(l => l.trim());
+  el.style.display = '';
+  el.innerHTML = `
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <span style="font-size:16px;flex-shrink:0">🔍</span>
+      <div>
+        <div style="font-weight:700;font-size:12px;color:var(--accent);margin-bottom:4px">Filtros aplicados al archivo de cierre</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.8">${lines.map(l => `<span style="display:inline-block;background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:1px 8px;margin:1px 3px 1px 0">${esc(l)}</span>`).join('')}</div>
+      </div>
+    </div>`;
+}
+
+function renderCITable() {
+  const { agentes, sortKey, sortDir } = ciState;
+  const sorted = [...agentes].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av === null || av === undefined) return 1;
+    if (bv === null || bv === undefined) return -1;
+    if (typeof av === 'string') return sortDir * av.localeCompare(bv);
+    return sortDir * (av - bv);
+  });
+
+  document.querySelectorAll('#ci-team-table thead th').forEach(th => {
+    th.className = th.dataset.key === sortKey ? (sortDir === -1 ? 'sort-desc' : 'sort-asc') : '';
+  });
+
+  const body = document.getElementById('ci-body');
+  if (!sorted.length) {
+    body.innerHTML = '<tr><td colspan="11" class="no-data">No hay datos de indicadores de cierre para este período.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = sorted.map(a => {
+    const sel = document.getElementById('ci-period');
+    const [mes, anio] = sel ? sel.value.split('|') : ['',''];
+    const url = `/?agente=${encodeURIComponent(a.agente)}&mes=${mes}&anio=${anio}`;
+    return `<tr onclick="window.open('${url}','_blank')">
+      <td><span class="td-name">${esc(a.agente)}</span><br><small style="color:var(--muted)">${esc(a.supervisor||'')}</small></td>
+      <td><span class="badge badge-${semaphoreMeta('nps',a.nps,a.metas)}">${a.nps!==null?(a.nps*100).toFixed(1)+'%':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('productividad',a.productividad,a.metas)}">${a.productividad!==null?a.productividad.toFixed(1)+' ch/h':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('resolutividad',a.resolutividad,a.metas)}">${a.resolutividad!==null?(a.resolutividad*100).toFixed(1)+'%':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('tmo',a.tmo,a.metas)}">${a.tmo!==null?a.tmo.toFixed(1)+' min':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('tiempo_activo',a.tiempo_activo,a.metas)}">${a.tiempo_activo!==null?(a.tiempo_activo*100).toFixed(1)+'%':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('cierre_inactividad',a.cierre_inactividad,a.metas)}">${a.cierre_inactividad!==null?(a.cierre_inactividad*100).toFixed(1)+'%':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('calidad',a.calidad,a.metas)}" style="${a.calidad===null||a.calidad===undefined?'color:var(--muted);background:transparent;border:none':''}">${a.calidad!==null&&a.calidad!==undefined?(a.calidad*100).toFixed(1)+'%':'—'}</span></td>
+      <td><span class="badge badge-${semaphoreMeta('recontacto',a.recontacto,a.metas)}" style="${a.recontacto===null||a.recontacto===undefined?'color:var(--muted);background:transparent;border:none':''}">${a.recontacto!==null&&a.recontacto!==undefined?(a.recontacto*100).toFixed(1)+'%':'—'}</span></td>
+      <td>${a.atenciones!==null?a.atenciones.toLocaleString():'—'}</td>
+      <td>${a.puntaje!==null&&a.puntaje!==undefined?`<span class="badge badge-${a.puntaje>=85?'green':a.puntaje>=70?'yellow':'red'}">${a.puntaje.toFixed(1)}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  // Footer promedios
+  const footer = document.getElementById('ci-footer');
+  function avg(arr, key) {
+    const vals = arr.map(a => a[key]).filter(v => v !== null && v !== undefined);
+    return vals.length ? vals.reduce((s,v) => s+v, 0) / vals.length : null;
+  }
+  const s = sorted;
+  const [aNps,aProd,aRes,aTmo,aTa,aCi,aCal,aRec,aAten] = [
+    avg(s,'nps'),avg(s,'productividad'),avg(s,'resolutividad'),avg(s,'tmo'),
+    avg(s,'tiempo_activo'),avg(s,'cierre_inactividad'),avg(s,'calidad'),avg(s,'recontacto'),avg(s,'atenciones')
+  ];
+  const pvals = s.map(a=>a.puntaje).filter(v=>v!==null&&v!==undefined);
+  const aPunt = pvals.length ? pvals.reduce((a,v)=>a+v,0)/pvals.length : null;
+  const td = 'style="background:rgba(255,255,255,0.04);font-weight:600;border-top:2px solid rgba(255,255,255,0.15)"';
+  footer.innerHTML = `<tr>
+    <td ${td}><span style="color:var(--muted);font-size:11px">PROMEDIO EQUIPO</span><br><small style="color:var(--muted)">${pvals.length} con puntaje</small></td>
+    <td ${td}>${aNps!==null?`<span class="badge badge-${semaphoreMeta('nps',aNps,s[0]?.metas)}">${(aNps*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${td}>${aProd!==null?`<span class="badge badge-${semaphoreMeta('productividad',aProd,s[0]?.metas)}">${aProd.toFixed(1)} ch/h</span>`:'—'}</td>
+    <td ${td}>${aRes!==null?`<span class="badge badge-${semaphoreMeta('resolutividad',aRes,s[0]?.metas)}">${(aRes*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${td}>${aTmo!==null?`<span class="badge badge-${semaphoreMeta('tmo',aTmo,s[0]?.metas)}">${aTmo.toFixed(1)} min</span>`:'—'}</td>
+    <td ${td}>${aTa!==null?`<span class="badge badge-${semaphoreMeta('tiempo_activo',aTa,s[0]?.metas)}">${(aTa*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${td}>${aCi!==null?`<span class="badge badge-${semaphoreMeta('cierre_inactividad',aCi,s[0]?.metas)}">${(aCi*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${td}>${aCal!==null?`<span class="badge badge-${semaphoreMeta('calidad',aCal,s[0]?.metas)}">${(aCal*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${td}>${aRec!==null?`<span class="badge badge-${semaphoreMeta('recontacto',aRec,s[0]?.metas)}">${(aRec*100).toFixed(1)}%</span>`:'—'}</td>
+    <td ${td}>${aAten!==null?Math.round(aAten).toLocaleString():'—'}</td>
+    <td ${td}>${aPunt!==null?`<span class="badge badge-${aPunt>=85?'green':aPunt>=70?'yellow':'red'}" style="font-size:15px;padding:4px 10px">${aPunt.toFixed(1)}</span>`:'—'}</td>
+  </tr>`;
+}
+
+// ── EDITOR DE TRAMOS (estilo metas) ───────────────────────────────────────────
+let tramosData = {};  // tramo_num -> {desde, hasta, monto_cop}
+
+async function loadTramosForm() {
+  const psel = document.getElementById('tramos-period');
+  const body = document.getElementById('tramos-editor-body');
+  if (!psel || !psel.value) {
+    if (body) body.innerHTML = '<tr><td colspan="4" class="no-data">Selecciona un período.</td></tr>';
+    return;
+  }
+  const [mes, anio] = psel.value.split('|');
+  let tramos = [];
+  try {
+    tramos = await fetch(`/api/tramos?mes=${MONTH_ORDER_NUM[mes]}&anio=${anio}`).then(r => r.json());
+  } catch(_) {}
+  tramosData = {};
+  tramos.forEach(t => { tramosData[t.tramo_num] = t; });
+  renderTramosEditor(tramos);
+}
+
+async function copiarTramosAnterior() {
+  const psel   = document.getElementById('tramos-period');
+  const msgEl  = document.getElementById('tramos-save-msg');
+  if (!psel || !psel.value) return;
+  const [mes, anio] = psel.value.split('|');
+
+  // Buscar período anterior en el selector
+  const opts   = Array.from(psel.options).filter(o => o.value);
+  const curIdx = opts.findIndex(o => o.value === psel.value);
+  if (curIdx <= 0) {
+    if (msgEl) { msgEl.textContent = 'No hay período anterior disponible'; msgEl.className = 'metas-save-err'; }
+    return;
+  }
+  const [prevMes, prevAnio] = opts[curIdx - 1].value.split('|');
+
+  let tramos = [];
+  try {
+    tramos = await fetch(`/api/tramos?mes=${MONTH_ORDER_NUM[prevMes]}&anio=${prevAnio}`).then(r => r.json());
+  } catch(_) {}
+  if (!tramos.length) {
+    if (msgEl) { msgEl.textContent = `No hay tramos en ${periodLabel(prevMes, prevAnio)}`; msgEl.className = 'metas-save-err'; }
+    return;
+  }
+  tramosData = {};
+  tramos.forEach(t => { tramosData[t.tramo_num] = t; });
+  renderTramosEditor(tramos);
+  if (msgEl) {
+    msgEl.textContent = `✓ Copiado desde ${periodLabel(prevMes, prevAnio)} — revisa y guarda`;
+    msgEl.className = 'metas-save-msg';
+  }
+}
+
+init();
+loadBackupStatus();
+
+// ── BACKUP ────────────────────────────────────────────────────────────────────
+async function loadBackupStatus() {
+  const statusEl = document.getElementById('backup-status-text');
+  const listEl   = document.getElementById('backup-list');
+  try {
+    const data = await fetch('/api/backup/status').then(r => r.json());
+    if (data.total === 0) {
+      statusEl.textContent = 'Sin backups todavía — el primero se hará en 60 s al arrancar.';
+      listEl.innerHTML = '';
+      return;
+    }
+    statusEl.textContent = `${data.total} backup(s) guardados`;
+    listEl.innerHTML = data.backups.map(b => {
+      // kpi_20260606_143022.db → "06 Jun 2026 14:30"
+      const m = b.nombre.match(/kpi_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/);
+      const label = m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : b.nombre;
+      return `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:11px;color:var(--muted)" title="${b.nombre}">
+        🗄️ ${label} <span style="color:var(--muted);font-size:10px">${b.kb} KB</span>
+      </span>`;
+    }).join('');
+  } catch(e) {
+    if (statusEl) statusEl.textContent = 'Error al cargar estado de backups.';
+  }
+}
+
+async function hacerBackupAhora() {
+  const btn = document.getElementById('btn-backup-now');
+  if (btn) { btn.textContent = '⏳ Guardando...'; btn.disabled = true; }
+  try {
+    const data = await fetch('/api/backup/now', { method: 'POST' }).then(r => r.json());
+    if (data.ok) {
+      await loadBackupStatus();
+    } else {
+      alert('Error al hacer backup: ' + data.error);
+    }
+  } catch(e) {
+    alert('Error de red: ' + e.message);
+  } finally {
+    if (btn) { btn.textContent = '💾 Hacer backup ahora'; btn.disabled = false; }
+  }
+}
+
+// ── IMAGEN RESUMEN PARA TELEGRAM ──────────────────────────────────────────────
+async function generarImagenResumen() {
+  const { agentes, mes, anio } = cierreState;
+  if (!agentes.length) return;
+  if (!window.html2canvas) { alert('html2canvas no cargó aún, intenta de nuevo.'); return; }
+
+  const btn = document.getElementById('btn-imagen-resumen');
+  if (btn) { btn.textContent = '⏳ Generando...'; btn.disabled = true; }
+
+  const MES_LABEL = { Jan:'Enero',Feb:'Febrero',Mar:'Marzo',Apr:'Abril',May:'Mayo',Jun:'Junio',
+                      Jul:'Julio',Aug:'Agosto',Sep:'Septiembre',Oct:'Octubre',Nov:'Noviembre',Dec:'Diciembre' };
+  const mesLabel = MES_LABEL[mes] || mes;
+  const now = new Date().toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' });
+
+  // Estadísticas footer
+  const totalMonto = agentes.reduce((s,a) => s + (a.monto_a_cargar || 0), 0);
+  const cntVig  = agentes.filter(a => a.estado === 'Vigente').length;
+  const cntBU   = agentes.filter(a => a.estado === 'Back Up').length;
+  const cntCap  = agentes.filter(a => a.estado === 'Capacitación').length;
+  const cntLic  = agentes.filter(a => a.estado === 'Licencia').length;
+
+  // Colores semáforo para celdas
+  function celColor(kpi, val, metas) {
+    if (val == null || !metas) return '#f0f0f0';
+    const m = metas[kpi];
+    if (!m) return '#f0f0f0';
+    const pct = m.meta > 1 ? val / m.meta : (m.inverso ? m.meta / val : val / m.meta);
+    if (m.inverso) return val <= m.meta ? '#d4edda' : val <= m.meta * 1.15 ? '#fff3cd' : '#f8d7da';
+    return val >= m.meta ? '#d4edda' : val >= m.meta * 0.92 ? '#fff3cd' : '#f8d7da';
+  }
+  function fmtVal(kpi, val) {
+    if (val == null) return '—';
+    if (['nps','resolutividad','tiempo_activo','cierre_inactividad','calidad'].includes(kpi))
+      return (val * 100).toFixed(1) + '%';
+    if (kpi === 'tmo') return val.toFixed(1) + 'm';
+    if (kpi === 'productividad') return val.toFixed(1);
+    return val;
+  }
+
+  const COLS = [
+    { key: 'agente',            label: 'Ejecutivo',   w: 220 },
+    { key: 'tipo',              label: 'Tipo',        w: 70  },
+    { key: 'nps',               label: 'NPS',         w: 72  },
+    { key: 'productividad',     label: 'Prod',        w: 64  },
+    { key: 'resolutividad',     label: 'Resol',       w: 72  },
+    { key: 'tmo',               label: 'TMO',         w: 64  },
+    { key: 'tiempo_activo',     label: 'T.Act',       w: 72  },
+    { key: 'cierre_inactividad',label: 'Cier.In',     w: 72  },
+    { key: 'calidad',           label: 'Calidad',     w: 72  },
+    { key: 'puntaje',           label: 'Puntaje',     w: 76  },
+    { key: 'tramo',             label: 'Tramo',       w: 58  },
+    { key: 'monto',             label: 'Bonificación',w: 110 },
+  ];
+
+  const thStyle = 'padding:7px 6px;font-size:11px;font-weight:700;color:#fff;text-align:center;border:1px solid #2d6a9f;white-space:nowrap';
+  const headerRow = COLS.map(c => `<th style="${thStyle};width:${c.w}px">${c.label}</th>`).join('');
+
+  const bodyRows = agentes.map((a, i) => {
+    const bg = i % 2 === 0 ? '#ffffff' : '#f5f8ff';
+    const noVig = a.estado && a.estado !== 'Vigente';
+    const rowBg = noVig ? '#fff8e1' : bg;
+    const puntajeBg = a.puntaje == null ? '#f0f0f0'
+      : a.puntaje >= 99.5 ? '#d4edda' : a.puntaje >= 95 ? '#fff3cd' : '#f8d7da';
+    const tramoCls = a.tramo_num
+      ? `background:#1a6a3a;color:#fff;padding:2px 7px;border-radius:4px;font-weight:700`
+      : 'color:#aaa';
+
+    const cells = COLS.map(c => {
+      let content = '', cellBg = rowBg;
+      if (c.key === 'agente') {
+        content = `<span style="font-weight:600">${a.agente || ''}</span>${noVig ? ` <span style="font-size:9px;color:#888">(${a.estado})</span>` : ''}`;
+        return `<td style="padding:6px 8px;font-size:11px;border:1px solid #dde;background:${rowBg};text-align:left">${content}</td>`;
+      }
+      if (c.key === 'tipo') {
+        content = a.tipo || '—';
+        return `<td style="padding:6px 4px;font-size:11px;border:1px solid #dde;background:${rowBg};text-align:center;color:#555">${content}</td>`;
+      }
+      if (c.key === 'puntaje') {
+        content = a.puntaje != null ? `<b>${a.puntaje.toFixed(1)}</b>` : '—';
+        return `<td style="padding:6px 4px;font-size:12px;border:1px solid #dde;background:${puntajeBg};text-align:center">${content}</td>`;
+      }
+      if (c.key === 'tramo') {
+        content = a.tramo_num ? `<span style="${tramoCls}">T${a.tramo_num}</span>` : '<span style="color:#aaa">—</span>';
+        return `<td style="padding:6px 4px;font-size:11px;border:1px solid #dde;background:${rowBg};text-align:center">${content}</td>`;
+      }
+      if (c.key === 'monto') {
+        const m = a.monto_a_cargar;
+        content = m != null && m > 0 ? `<b style="color:#1a6a3a">${'$' + m.toLocaleString('es-CO')}</b>` : '<span style="color:#aaa">—</span>';
+        return `<td style="padding:6px 8px;font-size:11px;border:1px solid #dde;background:${rowBg};text-align:right">${content}</td>`;
+      }
+      // KPIs normales con semáforo
+      cellBg = celColor(c.key, a[c.key], a.metas) === '#f0f0f0' ? rowBg : celColor(c.key, a[c.key], a.metas);
+      content = fmtVal(c.key, a[c.key]);
+      return `<td style="padding:6px 4px;font-size:11px;border:1px solid #dde;background:${cellBg};text-align:center">${content}</td>`;
+    }).join('');
+
+    return `<tr>${cells}</tr>`;
+  }).join('');
+
+  const totalW = COLS.reduce((s, c) => s + c.w, 0) + 2;
+
+  const html = `
+    <div style="width:${totalW}px;font-family:Arial,sans-serif;background:#fff;padding:18px 20px 14px">
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1a3a7a;padding-bottom:10px;margin-bottom:14px">
+        <div>
+          <div style="font-size:24px;font-weight:900;color:#1a3a7a;letter-spacing:1px">2Call</div>
+          <div style="font-size:11px;color:#666;margin-top:2px">Resultados de Cierre — KPIs e Indicadores</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:16px;font-weight:700;color:#1a3a7a">${mesLabel} ${anio}</div>
+          <div style="font-size:10px;color:#888;margin-top:2px">Generado: ${now}</div>
+        </div>
+      </div>
+      <!-- Leyenda semáforo -->
+      <div style="display:flex;gap:16px;margin-bottom:10px;font-size:10px;color:#555">
+        <span><span style="display:inline-block;width:10px;height:10px;background:#d4edda;border:1px solid #c3e6cb;border-radius:2px;margin-right:4px"></span>Cumple meta</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#fff3cd;border:1px solid #ffeeba;border-radius:2px;margin-right:4px"></span>Cerca de meta</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#f8d7da;border:1px solid #f5c6cb;border-radius:2px;margin-right:4px"></span>Bajo meta</span>
+      </div>
+      <!-- Tabla -->
+      <table style="border-collapse:collapse;width:100%">
+        <thead><tr style="background:#1a3a7a">${headerRow}</tr></thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+      <!-- Footer -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:2px solid #1a3a7a">
+        <div style="font-size:11px;color:#555">
+          👥 ${agentes.length} ejecutivos &nbsp;·&nbsp; ✅ Vigentes: ${cntVig} &nbsp;·&nbsp; ⚫ Back Up: ${cntBU} &nbsp;·&nbsp; 📚 Cap: ${cntCap} &nbsp;·&nbsp; 🏥 Licencia: ${cntLic}
+        </div>
+        <div style="font-size:14px;font-weight:700;color:#1a6a3a">
+          💰 Total nómina: $${totalMonto.toLocaleString('es-CO')}
+        </div>
+      </div>
+    </div>`;
+
+  const container = document.getElementById('imagen-resumen-container');
+  container.innerHTML = html;
+  const el = container.firstElementChild;
+
+  try {
+    const canvas = await html2canvas(el, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+    });
+    // Descargar imagen
+    const link = document.createElement('a');
+    link.download = `Cierre_${mesLabel}_${anio}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch(e) {
+    alert('Error generando imagen: ' + e.message);
+  } finally {
+    container.innerHTML = '';
+    if (btn) { btn.textContent = '📸 Imagen Telegram'; btn.disabled = false; }
+  }
+}
+
+// ── IMAGEN RESUMEN — INDICADORES DE CIERRE ───────────────────────────────────
+async function generarImagenResumenCI() {
+  const { agentes } = ciState;
+  if (!agentes.length) { alert('Carga un período primero.'); return; }
+  if (!window.html2canvas) { alert('html2canvas no cargó aún, intenta de nuevo.'); return; }
+
+  const sel = document.getElementById('ci-period');
+  const [mes, anio] = sel?.value ? sel.value.split('|') : ['', ''];
+  const MES_LABEL = { Jan:'Enero',Feb:'Febrero',Mar:'Mar',Apr:'Abril',May:'Mayo',Jun:'Junio',
+                      Jul:'Julio',Aug:'Agosto',Sep:'Septiembre',Oct:'Octubre',Nov:'Noviembre',Dec:'Diciembre' };
+  const mesLabel = MES_LABEL[mes] || mes;
+  const now = new Date().toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' });
+
+  const btn = document.getElementById('btn-imagen-ci');
+  if (btn) { btn.textContent = '⏳ Generando...'; btn.disabled = true; }
+
+  function semColor(kpi, val, metas) {
+    // Devuelve { bg, col } en paleta dark
+    if (val == null || !metas) return { bg: 'transparent', col: '#6b7280' };
+    const m = metas[kpi]; if (!m) return { bg: 'transparent', col: '#6b7280' };
+    const ok  = m.inverso ? val <= m.meta        : val >= m.meta;
+    const mid = m.inverso ? val <= m.meta * 1.15 : val >= m.meta * 0.92;
+    if (ok)  return { bg: 'rgba(74,222,128,.15)',  col: '#4ade80' };
+    if (mid) return { bg: 'rgba(250,204,21,.12)',  col: '#facc15' };
+    return   { bg: 'rgba(248,113,113,.15)', col: '#f87171' };
+  }
+  function fmtVal(kpi, val) {
+    if (val == null) return '—';
+    if (['nps','resolutividad','tiempo_activo','cierre_inactividad','calidad'].includes(kpi))
+      return (val * 100).toFixed(1) + '%';
+    if (kpi === 'tmo') return val.toFixed(1) + 'm';
+    if (kpi === 'productividad') return val.toFixed(1);
+    return val;
+  }
+
+  const COLS = [
+    { key: 'agente',             label: 'Ejecutivo',  w: 220 },
+    { key: '_tipo',              label: 'Tipo',       w: 70  },
+    { key: 'nps',                label: 'NPS',        w: 72  },
+    { key: 'productividad',      label: 'Prod',       w: 64  },
+    { key: 'resolutividad',      label: 'Resol',      w: 72  },
+    { key: 'tmo',                label: 'TMO',        w: 64  },
+    { key: 'tiempo_activo',      label: 'T.Act',      w: 72  },
+    { key: 'cierre_inactividad', label: 'Cier.In',    w: 72  },
+    { key: 'calidad',            label: 'Calidad',    w: 72  },
+    { key: 'recontacto',         label: 'Recontacto', w: 78  },
+    { key: 'puntaje',            label: 'Puntaje',    w: 76  },
+  ];
+
+  const thStyle = 'padding:8px 6px;font-size:11px;font-weight:700;color:#58a6ff;text-align:center;border-bottom:2px solid #58a6ff;white-space:nowrap;background:#161b22';
+  const headerRow = COLS.map(c => `<th style="${thStyle};width:${c.w}px">${c.label}</th>`).join('');
+
+  const bodyRows = agentes.map((a, i) => {
+    const bg      = i % 2 === 0 ? '#161b22' : '#0d1117';
+    const noVig   = a.estado && a.estado !== 'Vigente';
+    const pCol    = a.puntaje >= 99.5 ? '#4ade80' : a.puntaje >= 95 ? '#facc15' : '#f87171';
+    const pBg     = a.puntaje >= 99.5 ? 'rgba(74,222,128,.18)' : a.puntaje >= 95 ? 'rgba(250,204,21,.15)' : 'rgba(248,113,113,.18)';
+
+    const cells = COLS.map(c => {
+      if (c.key === 'agente') {
+        const tag = noVig ? ` <span style="font-size:9px;background:#78350f;color:#fde68a;padding:1px 5px;border-radius:3px">${a.estado}</span>` : '';
+        return `<td style="padding:7px 10px;font-size:11px;border-bottom:1px solid #21262d;background:${bg};text-align:left;font-weight:600;color:#e2e8f0;white-space:nowrap">${a.agente || ''}${tag}</td>`;
+      }
+      if (c.key === '_tipo') {
+        return `<td style="padding:7px 5px;font-size:11px;border-bottom:1px solid #21262d;background:${bg};text-align:center;color:#64748b">${a._tipo || a.tipo || '—'}</td>`;
+      }
+      if (c.key === 'puntaje') {
+        return `<td style="padding:7px 5px;font-size:13px;border-bottom:1px solid #21262d;background:${a.puntaje!=null?pBg:bg};text-align:center;font-weight:800;color:${pCol}">${a.puntaje != null ? a.puntaje.toFixed(1) : '—'}</td>`;
+      }
+      const { bg: cBg, col: cCol } = semColor(c.key, a[c.key], a.metas);
+      return `<td style="padding:7px 5px;font-size:11px;border-bottom:1px solid #21262d;background:${cBg||bg};text-align:center;color:${cCol};font-weight:700">${fmtVal(c.key, a[c.key])}</td>`;
+    }).join('');
+
+    return `<tr>${cells}</tr>`;
+  }).join('');
+
+  const totalW = COLS.reduce((s, c) => s + c.w, 0) + 2;
+  const cntVig = agentes.filter(a => !a.estado || a.estado === 'Vigente').length;
+  const cntBU  = agentes.filter(a => a.estado === 'Back Up').length;
+  const cntCap = agentes.filter(a => a.estado === 'Capacitación').length;
+  const totalMonto = agentes.reduce((s,a) => s + (a.puntaje != null ? 1 : 0), 0); // solo cuenta, monto no disponible aquí
+
+  const html = `
+    <div style="width:${totalW}px;font-family:'Segoe UI',Arial,sans-serif;background:#0d1117;padding:22px 24px 18px">
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #58a6ff;padding-bottom:12px;margin-bottom:16px">
+        <div>
+          <div style="font-size:26px;font-weight:900;color:#58a6ff;letter-spacing:3px">2Call</div>
+          <div style="font-size:11px;color:#475569;margin-top:3px;letter-spacing:1px">INDICADORES DE CIERRE · RESULTADOS DEL PERÍODO</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:700;color:#e2e8f0">${mesLabel} ${anio}</div>
+          <div style="font-size:10px;color:#475569;margin-top:3px">Generado: ${now}</div>
+        </div>
+      </div>
+      <!-- Leyenda -->
+      <div style="display:flex;gap:18px;margin-bottom:12px;font-size:10px;color:#64748b">
+        <span><span style="color:#4ade80;font-size:14px">●</span> Cumple meta</span>
+        <span><span style="color:#facc15;font-size:14px">●</span> Cerca de meta</span>
+        <span><span style="color:#f87171;font-size:14px">●</span> Bajo meta</span>
+      </div>
+      <!-- Tabla -->
+      <table style="border-collapse:collapse;width:100%">
+        <thead><tr>${headerRow}</tr></thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+      <!-- Filtros aplicados -->
+      ${ciState.filtros ? `
+      <div style="margin-top:12px;padding:10px 14px;background:#161b22;border:1px solid #21262d;border-radius:8px">
+        <div style="font-size:10px;font-weight:700;color:#58a6ff;margin-bottom:6px;letter-spacing:1px">🔍 FILTROS APLICADOS AL ARCHIVO</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          ${ciState.filtros.split('\n').filter(l=>l.trim()).map(l =>
+            `<span style="font-size:10px;background:#0d1117;color:#8b949e;border:1px solid #30363d;border-radius:4px;padding:2px 8px">${l.trim()}</span>`
+          ).join('')}
+        </div>
+      </div>` : ''}
+      <!-- Footer -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #21262d;font-size:11px;color:#475569">
+        <span>👥 ${agentes.length} ejecutivos &nbsp;·&nbsp; ✅ Vigentes: ${cntVig} &nbsp;·&nbsp; ⚫ Back Up: ${cntBU} &nbsp;·&nbsp; 📚 Cap: ${cntCap}</span>
+        <span style="font-size:10px;color:#30363d">Sistema KPI 2Call · ${now}</span>
+      </div>
+    </div>`;
+
+  const container = document.getElementById('imagen-resumen-container');
+  container.innerHTML = html;
+
+  try {
+    const canvas = await html2canvas(container.firstElementChild, {
+      scale: 2, backgroundColor: '#0d1117', useCORS: true, logging: false,
+    });
+    const link = document.createElement('a');
+    link.download = `IndicadoresCierre_${mesLabel}_${anio}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch(e) {
+    alert('Error generando imagen: ' + e.message);
+  } finally {
+    container.innerHTML = '';
+    if (btn) { btn.textContent = '📸 Imagen Telegram'; btn.disabled = false; }
+  }
+}
+
+// ── ALERTAS AUTOMÁTICAS ────────────────────────────────────────────────────────
+let alertasCollapsed = false;
+function toggleAlertasSection() {
+  alertasCollapsed = !alertasCollapsed;
+  document.getElementById('alertas-collapsible').style.display = alertasCollapsed ? 'none' : '';
+  document.getElementById('alertas-toggle-icon').textContent   = alertasCollapsed ? '▼' : '▲';
+}
+
+async function loadAlertas() {
+  const section  = document.getElementById('alertas-section');
+  const body     = document.getElementById('alertas-body');
+  const subtitle = document.getElementById('alertas-subtitle');
+  const badge    = document.getElementById('alertas-count-badge');
+  if (!section || !body) return;
+  try {
+    const supFiltro = document.getElementById('sup-filter')?.value || '';
+    const data = await fetch(`/api/alertas?umbral=8${supFiltro ? '&supervisor='+encodeURIComponent(supFiltro) : ''}`).then(r => r.json());
+    if (data.error || !data.alertas || !data.alertas.length) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = '';
+    const pAct = data.periodo_actual?.label  || '';
+    const pAnt = data.periodo_anterior?.label || '';
+    if (subtitle) subtitle.textContent = `Comparando ${pAnt} → ${pAct} · Umbral: caída ≥ 8 pts o NPS < 60%`;
+    if (badge) badge.textContent = data.alertas.length;
+
+    body.innerHTML = data.alertas.map(a => {
+      const caidaStr = a.caida != null
+        ? `<span style="color:var(--red);font-weight:700">↓ ${a.caida} pts</span>` : '';
+      const npsStr = a.nps != null
+        ? `<span style="color:${a.nps_rojo ? 'var(--red)' : 'var(--muted)'};font-size:11px">NPS: ${a.nps}%</span>` : '';
+      const tags = [];
+      if (a.caida != null && a.caida >= 8) tags.push(`<span style="background:rgba(248,81,73,.15);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:1px 7px;font-size:10px;font-weight:600">⬇ Puntaje cayó ${a.caida} pts</span>`);
+      if (a.nps_rojo) tags.push(`<span style="background:rgba(248,81,73,.15);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:1px 7px;font-size:10px;font-weight:600">🔴 NPS en zona roja</span>`);
+      return `
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border);background:rgba(248,81,73,.04)">
+          <span style="font-size:20px;flex-shrink:0">⚠️</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;font-size:13px">${esc(a.agente)}</div>
+            <div style="font-size:11px;color:var(--muted)">${esc(a.supervisor || '')} · Actual: <b>${a.puntaje_actual}</b> pts ${a.puntaje_anterior != null ? '· Anterior: ' + a.puntaje_anterior + ' pts' : ''}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${tags.join('')}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">${caidaStr}<br>${npsStr}</div>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    section.style.display = 'none';
+  }
+}
+
+// ── IMAGEN TELEGRAM — COMPARATIVA DEL EQUIPO KPI ─────────────────────────────
+async function generarImagenEquipoKPI() {
+  const { agentes, currentMes: mes, currentAnio: anio } = teamState;
+  if (!agentes.length) { alert('Carga un período primero.'); return; }
+  if (!window.html2canvas) { alert('html2canvas no cargó aún, intenta de nuevo.'); return; }
+
+  const btn = document.getElementById('btn-imagen-equipo');
+  if (btn) { btn.textContent = '⏳ Generando...'; btn.disabled = true; }
+
+  const MES_LABEL = { Jan:'Enero',Feb:'Febrero',Mar:'Marzo',Apr:'Abril',May:'Mayo',Jun:'Junio',
+                      Jul:'Julio',Aug:'Agosto',Sep:'Septiembre',Oct:'Octubre',Nov:'Noviembre',Dec:'Diciembre' };
+  const mesLabel = MES_LABEL[mes] || mes;
+  const now = new Date().toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' });
+  const supSel = document.getElementById('sup-selector');
+  const supName = supSel?.options[supSel.selectedIndex]?.text || 'Todos los supervisores';
+
+  function semColor(kpi, val, metas) {
+    if (val == null || !metas) return { bg: 'transparent', col: '#6b7280' };
+    const m = metas[kpi]; if (!m) return { bg: 'transparent', col: '#6b7280' };
+    const ok  = m.inverso ? val <= m.meta        : val >= m.meta;
+    const mid = m.inverso ? val <= m.meta * 1.15 : val >= m.meta * 0.92;
+    if (ok)  return { bg: 'rgba(74,222,128,.15)',  col: '#4ade80' };
+    if (mid) return { bg: 'rgba(250,204,21,.12)',  col: '#facc15' };
+    return         { bg: 'rgba(248,113,113,.15)', col: '#f87171' };
+  }
+  function fmtVal(kpi, val) {
+    if (val == null) return '—';
+    if (['nps','resolutividad','tiempo_activo','cierre_inactividad','calidad','recontacto'].includes(kpi))
+      return (val * 100).toFixed(1) + '%';
+    if (kpi === 'tmo') return val.toFixed(1) + 'm';
+    if (kpi === 'productividad') return val.toFixed(1) + ' ch/h';
+    if (kpi === 'atenciones') return val;
+    return val;
+  }
+
+  const COLS = [
+    { key: 'agente',             label: 'Ejecutivo',        w: 200 },
+    { key: 'nps',                label: 'NPS',              w: 72  },
+    { key: 'productividad',      label: 'Productividad',    w: 90  },
+    { key: 'resolutividad',      label: 'Resolutividad',    w: 84  },
+    { key: 'tmo',                label: 'TMO',              w: 64  },
+    { key: 'tiempo_activo',      label: 'T. Activo',        w: 72  },
+    { key: 'cierre_inactividad', label: 'C. Inactividad',   w: 90  },
+    { key: 'calidad',            label: 'Calidad',          w: 72  },
+    { key: 'recontacto',         label: 'Recontacto',       w: 84  },
+    { key: 'atenciones',         label: 'Atenciones',       w: 80  },
+    { key: 'puntaje',            label: 'Puntaje',          w: 76  },
+  ];
+
+  const thStyle = 'padding:8px 6px;font-size:11px;font-weight:700;color:#58a6ff;text-align:center;border:1px solid #30363d;white-space:nowrap;background:#161b22';
+  const headerRow = COLS.map(c => `<th style="${thStyle};width:${c.w}px">${c.label}</th>`).join('');
+
+  const sorted = [...agentes].sort((a, b) => {
+    const av = a.nps, bv = b.nps;
+    if (av == null) return 1; if (bv == null) return -1;
+    return bv - av;
+  });
+
+  const bodyRows = sorted.map((a, i) => {
+    const rowBg = i % 2 === 0 ? '#0d1117' : '#161b22';
+    const puntajeBg = a.puntaje == null ? 'transparent'
+      : a.puntaje >= 99.5 ? 'rgba(74,222,128,.15)' : a.puntaje >= 95 ? 'rgba(250,204,21,.12)' : 'rgba(248,113,113,.15)';
+    const puntajeCol = a.puntaje == null ? '#6b7280'
+      : a.puntaje >= 99.5 ? '#4ade80' : a.puntaje >= 95 ? '#facc15' : '#f87171';
+
+    const cells = COLS.map(c => {
+      if (c.key === 'agente') {
+        return `<td style="padding:7px 10px;font-size:11px;border:1px solid #21262d;background:${rowBg};text-align:left;color:#c9d1d9;font-weight:600">${a.agente || ''}<br><span style="font-size:9px;color:#8b949e;font-weight:400">${a.supervisor||''}</span></td>`;
+      }
+      if (c.key === 'puntaje') {
+        const txt = a.puntaje != null ? `<b>${a.puntaje.toFixed(1)}</b>` : '—';
+        return `<td style="padding:7px 4px;font-size:12px;border:1px solid #21262d;background:${puntajeBg};color:${puntajeCol};text-align:center;font-weight:700">${txt}</td>`;
+      }
+      const { bg, col } = semColor(c.key, a[c.key], a.metas);
+      return `<td style="padding:7px 4px;font-size:11px;border:1px solid #21262d;background:${bg === 'transparent' ? rowBg : bg};color:${col};text-align:center;font-weight:600">${fmtVal(c.key, a[c.key])}</td>`;
+    }).join('');
+    return `<tr>${cells}</tr>`;
+  }).join('');
+
+  const totalW = COLS.reduce((s, c) => s + c.w, 0) + 2;
+  const html = `
+    <div style="width:${totalW}px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#0d1117;padding:20px 22px 16px">
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #58a6ff;padding-bottom:12px;margin-bottom:14px">
+        <div>
+          <div style="font-size:22px;font-weight:900;color:#58a6ff;letter-spacing:1px">2Call</div>
+          <div style="font-size:11px;color:#8b949e;margin-top:3px">Seguimiento KPI — Comparativa del Equipo</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:15px;font-weight:700;color:#c9d1d9">${mesLabel} ${anio}</div>
+          <div style="font-size:11px;color:#8b949e;margin-top:2px">${supName}</div>
+          <div style="font-size:10px;color:#6b7280;margin-top:1px">Generado: ${now}</div>
+        </div>
+      </div>
+      <!-- Leyenda -->
+      <div style="display:flex;gap:16px;margin-bottom:10px;font-size:10px;color:#8b949e">
+        <span><span style="display:inline-block;width:10px;height:10px;background:rgba(74,222,128,.3);border-radius:2px;margin-right:4px"></span>Cumple meta</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:rgba(250,204,21,.25);border-radius:2px;margin-right:4px"></span>Cerca de meta</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:rgba(248,113,113,.3);border-radius:2px;margin-right:4px"></span>Bajo meta</span>
+      </div>
+      <!-- Tabla -->
+      <table style="border-collapse:collapse;width:100%">
+        <thead><tr>${headerRow}</tr></thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+      <!-- Footer -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #30363d;font-size:11px;color:#8b949e">
+        <span>👥 ${agentes.length} ejecutivos</span>
+        <span>KPI Dashboard — 2Call</span>
+      </div>
+    </div>`;
+
+  const container = document.getElementById('imagen-resumen-container');
+  container.innerHTML = html;
+  const el = container.firstElementChild;
+
+  try {
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#0d1117', useCORS: true, logging: false });
+    const link = document.createElement('a');
+    link.download = `KPI_Equipo_${mesLabel}_${anio}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch(e) {
+    alert('Error generando imagen: ' + e.message);
+  } finally {
+    container.innerHTML = '';
+    if (btn) { btn.textContent = '📸 Imagen Telegram'; btn.disabled = false; }
+  }
+}
+
+// ── EXPORTAR EXCEL (tabla del equipo) ─────────────────────────────────────────
+function exportarExcel() {
+  if (!window.XLSX) return;
+  const supSel  = document.getElementById('sup-filter');
+  const mesSel  = document.getElementById('mes-select');
+  const supName = supSel?.options[supSel.selectedIndex]?.text || 'Todos';
+  const mesName = mesSel?.options[mesSel.selectedIndex]?.text || '';
+
+  // Leer filas de la tabla visible
+  const headers = Array.from(document.querySelectorAll('#team-table thead th')).map(th => th.textContent.trim());
+  const dataRows = Array.from(document.querySelectorAll('#team-table tbody tr')).map(tr =>
+    Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())
+  ).filter(r => r.length > 1);
+
+  const wb = XLSX.utils.book_new();
+  const sheetData = [
+    [`Reporte KPI Equipo — ${supName} — ${mesName}`],
+    [],
+    headers,
+    ...dataRows,
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+  ws['!cols'] = headers.map((h, i) => ({ wch: i === 0 ? 30 : 14 }));
+  XLSX.utils.book_append_sheet(wb, ws, 'KPIs');
+  XLSX.writeFile(wb, `KPI_Equipo_${mesName.replace(/\s/g,'_')}.xlsx`);
+}
+</script>
+</body>
+</html>

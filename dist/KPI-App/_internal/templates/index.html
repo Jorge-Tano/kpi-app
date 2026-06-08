@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI Dashboard — Ejecutivos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0d1117;
+  --bg-card:  #161b22;
+  --bg-card2: #21262d;
+  --border:   #30363d;
+  --text:     #c9d1d9;
+  --muted:    #8b949e;
+  --accent:   #58a6ff;
+  --green:    #3fb950;
+  --yellow:   #e3b341;
+  --red:      #f85149;
+  --purple:   #bc8cff;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+nav {
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 24px; height: 56px;
+  background: var(--bg-card); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-logo { font-size: 16px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.nav-logo span { color: var(--muted); font-weight: 400; }
+#nav-period {
+  background: var(--bg-card2); border: 1px solid var(--border);
+  color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+#nav-period:focus { outline: none; border-color: var(--accent); }
+.nav-spacer { flex: 1; }
+.nav-link {
+  color: var(--muted); text-decoration: none; font-size: 13px;
+  padding: 6px 12px; border-radius: 6px; transition: background .15s;
+}
+.nav-link:hover { background: var(--bg-card2); color: var(--text); }
+main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+/* WELCOME */
+#welcome-screen { display: none; max-width: 600px; margin: 80px auto; text-align: center; }
+#welcome-screen h1 { font-size: 26px; margin-bottom: 12px; }
+#welcome-screen p { color: var(--muted); margin-bottom: 24px; }
+.welcome-steps { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; text-align: left; }
+.welcome-steps h3 { color: var(--accent); margin-bottom: 16px; font-size: 14px; }
+.step { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+.step:last-child { margin-bottom: 0; }
+.step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step-text { color: var(--text); font-size: 13px; }
+.step-text a { color: var(--accent); text-decoration: none; }
+.step-text a:hover { text-decoration: underline; }
+
+/* HOME */
+#home-view { display: none; }
+.search-wrap { position: relative; max-width: 480px; margin-bottom: 24px; }
+#search-input {
+  width: 100%; background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 16px; border-radius: 8px; font-size: 14px;
+  transition: border-color .15s;
+}
+#search-input:focus { outline: none; border-color: var(--accent); }
+#search-input::placeholder { color: var(--muted); }
+#search-dropdown {
+  display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+  overflow: hidden; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.dd-item { padding: 10px 16px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .1s; }
+.dd-item:last-child { border-bottom: none; }
+.dd-item:hover { background: var(--bg-card2); }
+.dd-item-name { font-weight: 600; color: var(--text); }
+.dd-item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.section-header h2 { font-size: 18px; font-weight: 600; }
+.section-header span { color: var(--muted); font-size: 13px; }
+#ranking-filter {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 13px; margin-left: auto;
+}
+#ranking-filter:focus { outline: none; border-color: var(--accent); }
+
+/* ACTUALIZACIONES BAR */
+.act-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.act-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.act-chip-icon { font-size: 14px; }
+.act-chip-label { color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.act-chip-date  { color: var(--text); font-weight: 500; }
+.act-chip-none  { color: var(--muted); font-style: italic; }
+.act-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.act-dot-ok      { background: var(--green); }
+.act-dot-warning { background: var(--yellow); }
+.act-dot-none    { background: var(--border); }
+
+/* TABLE */
+.table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--bg-card2); padding: 10px 16px; text-align: left;
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .5px; cursor: pointer; user-select: none; white-space: nowrap;
+}
+thead th:hover { color: var(--text); }
+thead th.sort-asc::after  { content: ' ↑'; color: var(--accent); }
+thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+tbody tr { border-top: 1px solid var(--border); cursor: pointer; transition: background .1s; }
+tbody tr:hover { background: var(--bg-card2); }
+tbody td { padding: 12px 16px; }
+.td-name { font-weight: 600; color: var(--text); }
+.td-meta { font-size: 12px; color: var(--muted); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-green  { background: rgba(63,185,80,.15);  color: var(--green); }
+.badge-yellow { background: rgba(227,179,65,.15); color: var(--yellow); }
+.badge-red    { background: rgba(248,81,73,.15);  color: var(--red); }
+.badge-neutral{ background: rgba(139,148,158,.15); color: var(--muted); }
+
+/* DASHBOARD */
+#dashboard-view { display: none; }
+.dash-header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+.btn-back {
+  background: var(--bg-card2); border: 1px solid var(--border); color: var(--text);
+  padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: border-color .15s;
+}
+.btn-back:hover { border-color: var(--accent); color: var(--accent); }
+.agent-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(135deg, #58a6ff, #bc8cff);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.agent-info { flex: 1; min-width: 200px; }
+.agent-info h2 { font-size: 20px; font-weight: 700; }
+.agent-info p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.period-badge {
+  background: var(--bg-card2); border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; color: var(--accent);
+}
+
+/* HISTORICAL */
+#hist-section {
+  display: none; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px; margin-bottom: 24px;
+}
+#hist-section h3 { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 16px; }
+
+/* KPI CARDS */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: border-color .15s; }
+.kpi-card:hover { border-color: #444d56; }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+.kpi-value { font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.kpi-unit { font-size: 13px; font-weight: 400; color: var(--muted); }
+.kpi-value.green  { color: var(--green); }
+.kpi-value.yellow { color: var(--yellow); }
+.kpi-value.red    { color: var(--red); }
+.kpi-value.neutral{ color: var(--text); }
+.kpi-bar { margin-top: 12px; height: 4px; background: var(--bg-card2); border-radius: 4px; overflow: hidden; }
+.kpi-bar-fill { height: 100%; border-radius: 4px; transition: width .5s ease; }
+.kpi-bar-fill.green  { background: var(--green); }
+.kpi-bar-fill.yellow { background: var(--yellow); }
+.kpi-bar-fill.red    { background: var(--red); }
+.kpi-bar-fill.neutral{ background: var(--muted); }
+
+/* PUNTAJE */
+.score-section {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px; margin-bottom: 24px;
+}
+.score-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.score-title { font-size: 14px; font-weight: 600; }
+.tipo-badge {
+  padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+  background: rgba(188,140,255,.15); color: var(--purple);
+}
+.score-num { font-size: 38px; font-weight: 800; line-height: 1; }
+.score-num.green  { color: var(--green); }
+.score-num.yellow { color: var(--yellow); }
+.score-num.red    { color: var(--red); }
+.score-max { font-size: 15px; font-weight: 400; color: var(--muted); }
+.score-bar { height: 7px; background: var(--bg-card2); border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+.score-bar-fill { height: 100%; border-radius: 4px; transition: width .5s; }
+.score-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.score-table th {
+  font-size: 11px; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .5px; padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border);
+}
+.score-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.score-table tr:last-child td { border-bottom: none; }
+.pts-green  { color: var(--green);  font-weight: 700; }
+.pts-yellow { color: var(--yellow); font-weight: 700; }
+.pts-red    { color: var(--red);    font-weight: 700; }
+.pts-muted  { color: var(--muted);  font-weight: 700; }
+
+/* CHARTS */
+.charts-grid { display: grid; grid-template-columns: 240px 240px 1fr; gap: 16px; margin-bottom: 24px; }
+@media (max-width: 900px) {
+  .charts-grid { grid-template-columns: 1fr 1fr; }
+  .charts-grid .chart-card:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .charts-grid .chart-card:nth-child(3) { grid-column: auto; }
+}
+.chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+.chart-card h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 16px; text-transform: uppercase; letter-spacing: .4px; }
+.chart-wrap { position: relative; }
+
+/* COMMENTS */
+.comments-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 24px; }
+.comments-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+.filter-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-tab { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; transition: all .15s; }
+.filter-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.filter-tab:hover:not(.active) { border-color: var(--text); color: var(--text); }
+#comments-list { display: flex; flex-direction: column; gap: 10px; }
+.comment-card { background: var(--bg-card2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
+.comment-score { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+.comment-score.promotor  { background: rgba(63,185,80,.2);  color: var(--green); }
+.comment-score.neutro    { background: rgba(227,179,65,.2); color: var(--yellow); }
+.comment-score.detractor { background: rgba(248,81,73,.2);  color: var(--red); }
+.comment-body { flex: 1; }
+.comment-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.comment-day { font-size: 12px; color: var(--muted); }
+.comment-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--bg-card); border: 1px solid var(--border); color: var(--muted); }
+.comment-text { font-size: 13px; color: var(--text); line-height: 1.6; }
+.empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">KPI <span>Ejecutivos</span></div>
+  <select id="nav-period" title="Período activo"></select>
+  <div class="nav-spacer"></div>
+  <a href="/supervisor" class="nav-link">Vista Supervisor</a>
+</nav>
+
+<main>
+  <!-- WELCOME -->
+  <div id="welcome-screen">
+    <h1>Bienvenido al Dashboard de KPIs</h1>
+    <p>No hay datos cargados aún. Sigue estos pasos para comenzar.</p>
+    <div class="welcome-steps">
+      <h3>PASOS PARA INICIAR</h3>
+      <div class="step"><div class="step-num">1</div><div class="step-text">Ve a <a href="/supervisor">la vista de Supervisor</a></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-text">Carga el archivo <strong>Indicadores Acumulados</strong> (.xlsx)</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-text">Opcionalmente, carga también el archivo de <strong>Detalle NPS</strong></div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-text">Vuelve a esta página para ver el ranking y los dashboards individuales</div></div>
+    </div>
+  </div>
+
+  <!-- HOME VIEW -->
+  <div id="home-view">
+    <div class="act-bar" id="act-bar"></div>
+    <div class="search-wrap">
+      <input id="search-input" type="text" placeholder="Buscar ejecutivo por nombre..." autocomplete="off">
+      <div id="search-dropdown"></div>
+    </div>
+    <div class="section-header">
+      <h2>Ranking de Ejecutivos</h2>
+      <span id="ranking-count"></span>
+      <input id="ranking-filter" type="text" placeholder="Filtrar tabla...">
+    </div>
+    <div class="table-wrap">
+      <table id="ranking-table">
+        <thead>
+          <tr>
+            <th data-key="agente">Ejecutivo</th>
+            <th data-key="nps">NPS</th>
+            <th data-key="productividad">Productividad</th>
+            <th data-key="resolutividad">Resolutividad</th>
+            <th data-key="tiempo_activo">T. Activo</th>
+            <th data-key="tmo">TMO</th>
+            <th data-key="cierre_inactividad">C. Inactividad</th>
+            <th data-key="calidad">Calidad</th>
+            <th data-key="atenciones">Atenciones</th>
+            <th data-key="puntaje">Puntaje</th>
+          </tr>
+        </thead>
+        <tbody id="ranking-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view">
+    <div class="dash-header">
+      <button class="btn-back" onclick="showHome()">← Volver</button>
+      <div class="agent-avatar" id="dash-avatar"></div>
+      <div class="agent-info">
+        <h2 id="dash-name"></h2>
+        <p id="dash-meta"></p>
+      </div>
+      <div class="period-badge" id="dash-period"></div>
+    </div>
+
+    <div id="hist-section">
+      <h3>Evolución Histórica</h3>
+      <div class="chart-wrap"><canvas id="chart-hist" height="120"></canvas></div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <!-- PUNTAJE -->
+    <div id="score-section"></div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Distribución NPS</h3>
+        <div class="chart-wrap"><canvas id="chart-nps-donut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Resolutividad</h3>
+        <div class="chart-wrap"><canvas id="chart-res-donut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>NPS Promedio por Día</h3>
+        <div class="chart-wrap"><canvas id="chart-nps-line" height="160"></canvas></div>
+      </div>
+    </div>
+
+    <div class="comments-section">
+      <h3>Comentarios de Clientes</h3>
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all" onclick="setCommentFilter('all',this)">Todos</button>
+        <button class="filter-tab" data-filter="Promotor" onclick="setCommentFilter('Promotor',this)">Promotores</button>
+        <button class="filter-tab" data-filter="Neutro" onclick="setCommentFilter('Neutro',this)">Neutros</button>
+        <button class="filter-tab" data-filter="Detractor" onclick="setCommentFilter('Detractor',this)">Detractores</button>
+      </div>
+      <div id="comments-list"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const MES_ES = {Jan:'Enero',Feb:'Febrero',Mar:'Marzo',Apr:'Abril',May:'Mayo',Jun:'Junio',Jul:'Julio',Aug:'Agosto',Sep:'Septiembre',Oct:'Octubre',Nov:'Noviembre',Dec:'Diciembre'};
+const KPI_LABELS = {nps:'NPS',tmo:'TMO',resolutividad:'Resolutividad',productividad:'Productividad',cierre_inactividad:'Cierre Inactividad',tiempo_activo:'Tiempo Activo',calidad:'Calidad'};
+
+const state = {
+  meses: [], currentMes: null, currentAnio: null,
+  allAgentes: [], filtered: [], sortKey: 'nps', sortDir: -1,
+  currentAgent: null, allComments: [], commentFilter: 'all',
+};
+let charts = {};
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function semaphore(key, v) {
+  if (v === null || v === undefined) return 'neutral';
+  switch (key) {
+    case 'productividad':       return v >= 8.5  ? 'green' : v >= 7.0  ? 'yellow' : 'red';
+    case 'resolutividad':       return v >= 0.85 ? 'green' : v >= 0.70 ? 'yellow' : 'red';
+    case 'saludo_1min':         return v >= 0.85 ? 'green' : v >= 0.70 ? 'yellow' : 'red';
+    case 'uso_resumen':         return v >= 0.85 ? 'green' : v >= 0.70 ? 'yellow' : 'red';
+    case 'factor_servicio':     return v >= 0.85 ? 'green' : v >= 0.70 ? 'yellow' : 'red';
+    case 'tmo':                 return v <= 15   ? 'green' : v <= 25   ? 'yellow' : 'red';
+    case 'nps':                 return v >= 0.75 ? 'green' : v >= 0.60 ? 'yellow' : 'red';
+    case 'tiempo_activo':       return v >= 0.80 ? 'green' : v >= 0.65 ? 'yellow' : 'red';
+    case 'cierre_inactividad':  return v <= 0.30 ? 'green' : v <= 0.50 ? 'yellow' : 'red';
+    case 'atenciones':          return v >= 400  ? 'green' : v >= 200  ? 'yellow' : 'red';
+    case 'prom_chat_dia':       return v >= 8    ? 'green' : v >= 5    ? 'yellow' : 'red';
+    default:                    return 'neutral';
+  }
+}
+
+// Colorea usando la meta configurada del agente; si no tiene meta, usa semáforo fijo.
+// Para KPIs normales:  real >= meta → verde, >= 85% de la meta → amarillo, < 85% → rojo
+// Para KPIs inversos:  real <= meta → verde, <= meta*1.15 → amarillo, > meta*1.15 → rojo
+function semaphoreMeta(key, v, metas) {
+  if (v === null || v === undefined) return 'neutral';
+  const m = metas && metas[key];
+  if (m && m.meta !== null && m.meta !== undefined) {
+    const meta = m.meta;
+    if (m.inverso) {
+      return v <= meta ? 'green' : v <= meta * 1.15 ? 'yellow' : 'red';
+    } else {
+      return v >= meta ? 'green' : v >= meta * 0.85 ? 'yellow' : 'red';
+    }
+  }
+  return semaphore(key, v);
+}
+
+function barWidth(key, v) {
+  if (v === null || v === undefined) return 0;
+  switch (key) {
+    case 'productividad': return Math.min(100, (v / 12) * 100);
+    case 'tmo':           return Math.min(100, (v / 40) * 100);
+    case 'atenciones':    return 100;
+    case 'prom_chat_dia': return Math.min(100, (v / 20) * 100);
+    default:              return Math.min(100, v * 100);
+  }
+}
+
+function periodLabel(mes, anio) { return `${MES_ES[mes] || mes} ${anio}`; }
+function initials(name) { return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function destroyChart(key) { if (charts[key]) { charts[key].destroy(); charts[key] = null; } }
+
+function fmtReal(kpi, v) {
+  if (v === null || v === undefined) return '—';
+  if (kpi === 'productividad' || kpi === 'tmo') return v.toFixed(1);
+  return (v * 100).toFixed(1) + '%';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  let meses = [];
+  try { meses = await fetch('/api/meses').then(r => r.json()); } catch(_) {}
+  state.meses = meses;
+  if (!meses.length) { document.getElementById('welcome-screen').style.display = 'block'; return; }
+  populatePeriodSelector(meses);
+  const last = meses[meses.length - 1];
+  const initMes  = params.get('mes')  || last.mes;
+  const initAnio = params.get('anio') || String(last.anio);
+  state.currentMes  = initMes;
+  state.currentAnio = parseInt(initAnio);
+  document.getElementById('nav-period').value = `${initMes}|${initAnio}`;
+  await Promise.all([loadRanking(), loadActualizaciones()]);
+  const initAgent = params.get('agente');
+  if (initAgent) await showDashboard(initAgent, state.currentMes, state.currentAnio);
+  else showHome();
+}
+
+const FUENTE_INFO = {
+  indicadores: { icon: '📊', label: 'Indicadores' },
+  nps:         { icon: '⭐', label: 'NPS' },
+  calidad:     { icon: '📋', label: 'Calidad' },
+};
+
+function fmtFecha(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  const hoy = new Date();
+  const dias = Math.floor((hoy - d) / 86400000);
+  const hora = d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+  const fecha = d.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+  if (dias === 0) return `Hoy ${hora}`;
+  if (dias === 1) return `Ayer ${hora}`;
+  return `${fecha}`;
+}
+
+function diasDesde(iso) {
+  if (!iso) return 999;
+  return Math.floor((new Date() - new Date(iso)) / 86400000);
+}
+
+async function loadActualizaciones() {
+  let data = [];
+  try { data = await fetch('/api/actualizaciones').then(r => r.json()); } catch(_) {}
+  const bar = document.getElementById('act-bar');
+  if (!bar) return;
+  bar.innerHTML = data.map(d => {
+    const info  = FUENTE_INFO[d.fuente] || { icon: '📁', label: d.fuente };
+    const fecha = fmtFecha(d.updated_at);
+    const dias  = diasDesde(d.updated_at);
+    const dotCls = !d.updated_at ? 'act-dot-none' : dias <= 3 ? 'act-dot-ok' : 'act-dot-warning';
+    const detalle = d.updated_at
+      ? `<span class="act-chip-date">${fecha}</span>${d.registros ? `<span style="color:var(--muted);font-size:11px">&nbsp;·&nbsp;${d.registros.toLocaleString()} reg.</span>` : ''}`
+      : `<span class="act-chip-none">Sin datos</span>`;
+    return `<div class="act-chip">
+      <span class="act-chip-icon">${info.icon}</span>
+      <div class="act-dot ${dotCls}"></div>
+      <span class="act-chip-label">${info.label}</span>
+      ${detalle}
+    </div>`;
+  }).join('');
+}
+
+function populatePeriodSelector(meses) {
+  const sel = document.getElementById('nav-period');
+  sel.innerHTML = meses.map(m => `<option value="${m.mes}|${m.anio}">${periodLabel(m.mes, m.anio)}</option>`).join('');
+  sel.addEventListener('change', async () => {
+    const [mes, anio] = sel.value.split('|');
+    state.currentMes  = mes;
+    state.currentAnio = parseInt(anio);
+    await loadRanking();
+    if (state.currentAgent) await showDashboard(state.currentAgent, mes, parseInt(anio));
+  });
+}
+
+// ── HOME ──────────────────────────────────────────────────────────────────────
+
+function showHome() {
+  document.getElementById('home-view').style.display = 'block';
+  document.getElementById('dashboard-view').style.display = 'none';
+  state.currentAgent = null;
+  history.pushState({}, '', '/');
+}
+
+async function loadRanking() {
+  const res = await fetch(`/api/agentes?mes=${state.currentMes}&anio=${state.currentAnio}`);
+  state.allAgentes = await res.json();
+  state.filtered = [...state.allAgentes];
+  renderRanking();
+}
+
+function applyFilter() {
+  const q = document.getElementById('ranking-filter').value.toLowerCase();
+  state.filtered = q
+    ? state.allAgentes.filter(a => a.agente.toLowerCase().includes(q) || (a.supervisor||'').toLowerCase().includes(q))
+    : [...state.allAgentes];
+  renderRanking();
+}
+
+function sortBy(key) {
+  if (state.sortKey === key) state.sortDir *= -1;
+  else { state.sortKey = key; state.sortDir = -1; }
+  renderRanking();
+}
+
+function renderRanking() {
+  const { sortKey, sortDir, filtered } = state;
+  const sorted = [...filtered].sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (av == null) return 1; if (bv == null) return -1;
+    if (typeof av === 'string') return sortDir * av.localeCompare(bv);
+    return sortDir * (av - bv);
+  });
+  document.getElementById('ranking-count').textContent = `${sorted.length} ejecutivos`;
+  document.querySelectorAll('#ranking-table thead th').forEach(th => {
+    th.className = th.dataset.key === sortKey ? (sortDir === -1 ? 'sort-desc' : 'sort-asc') : '';
+  });
+  function fmtMetaRanking(key, metas) {
+    const m = metas && metas[key];
+    if (!m || m.meta === null || m.meta === undefined) return null;
+    const v = m.meta;
+    if (key === 'productividad') return `meta ${v.toFixed(1)} ch/h`;
+    if (key === 'tmo')           return `meta ${v.toFixed(1)} min`;
+    return `meta ${(v * 100).toFixed(1)}%`;
+  }
+
+  function rankCell(key, badge, metas) {
+    const sub = fmtMetaRanking(key, metas);
+    return `<div style="display:flex;flex-direction:column;gap:2px">${badge}${sub?`<span style="font-size:10px;color:var(--muted)">${sub}</span>`:''}</div>`;
+  }
+
+  document.getElementById('ranking-body').innerHTML = sorted.map(a => {
+    return `<tr onclick="showDashboard('${esc(a.agente)}','${state.currentMes}',${state.currentAnio})">
+      <td><div class="td-name">${esc(a.agente)}</div><div class="td-meta">${esc(a.supervisor||'')} · ${esc(a.equipo||'')}</div></td>
+      <td>${rankCell('nps',           `<span class="badge badge-${semaphoreMeta('nps',a.nps,a.metas)}">${a.nps!==null?(a.nps*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${rankCell('productividad', `<span class="badge badge-${semaphoreMeta('productividad',a.productividad,a.metas)}">${a.productividad!==null?a.productividad.toFixed(1)+' ch/h':'—'}</span>`, a.metas)}</td>
+      <td>${rankCell('resolutividad', `<span class="badge badge-${semaphoreMeta('resolutividad',a.resolutividad,a.metas)}">${a.resolutividad!==null?(a.resolutividad*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${rankCell('tiempo_activo', `<span class="badge badge-${semaphoreMeta('tiempo_activo',a.tiempo_activo,a.metas)}">${a.tiempo_activo!==null?(a.tiempo_activo*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${rankCell('tmo',           `<span class="badge badge-${semaphoreMeta('tmo',a.tmo,a.metas)}">${a.tmo!==null?a.tmo.toFixed(1)+' min':'—'}</span>`, a.metas)}</td>
+      <td>${rankCell('cierre_inactividad', `<span class="badge badge-${semaphoreMeta('cierre_inactividad',a.cierre_inactividad,a.metas)}">${a.cierre_inactividad!==null?(a.cierre_inactividad*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${rankCell('calidad', `<span class="badge badge-${semaphoreMeta('calidad',a.calidad,a.metas)}" style="${a.calidad===null||a.calidad===undefined?'color:var(--muted);background:transparent;border:none':''}">${a.calidad!==null&&a.calidad!==undefined?(a.calidad*100).toFixed(1)+'%':'—'}</span>`, a.metas)}</td>
+      <td>${a.atenciones!==null?a.atenciones.toLocaleString():'—'}</td>
+      <td>${a.puntaje!==null&&a.puntaje!==undefined?`<span class="badge badge-${a.puntaje>=85?'green':a.puntaje>=70?'yellow':'red'}">${a.puntaje.toFixed(1)}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────────
+
+let searchTimer = null;
+document.getElementById('search-input').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { hideDropdown(); return; }
+  searchTimer = setTimeout(() => doSearch(q), 280);
+});
+document.getElementById('search-input').addEventListener('keydown', e => { if (e.key==='Escape') hideDropdown(); });
+document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) hideDropdown(); });
+
+async function doSearch(q) {
+  const items = await fetch(`/api/buscar?q=${encodeURIComponent(q)}`).then(r=>r.json());
+  const dd = document.getElementById('search-dropdown');
+  if (!items.length) { hideDropdown(); return; }
+  dd.innerHTML = items.map(a =>
+    `<div class="dd-item" onclick="selectFromSearch('${esc(a.agente)}')">
+      <div class="dd-item-name">${esc(a.agente)}</div>
+      <div class="dd-item-meta">${esc(a.supervisor||'')} · ${esc(a.equipo||'')}</div>
+    </div>`).join('');
+  dd.style.display = 'block';
+}
+function hideDropdown() { document.getElementById('search-dropdown').style.display = 'none'; }
+function selectFromSearch(agente) {
+  hideDropdown();
+  document.getElementById('search-input').value = '';
+  showDashboard(agente, state.currentMes, state.currentAnio);
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+
+async function showDashboard(agente, mes, anio) {
+  const res = await fetch(`/api/kpis?agente=${encodeURIComponent(agente)}&mes=${mes}&anio=${anio}`);
+  if (!res.ok) return;
+  const data = await res.json();
+  state.currentAgent  = agente;
+  state.allComments   = data.comentarios || [];
+  state.commentFilter = 'all';
+  document.getElementById('home-view').style.display = 'none';
+  document.getElementById('dashboard-view').style.display = 'block';
+  history.pushState({}, '', `/?agente=${encodeURIComponent(agente)}&mes=${mes}&anio=${anio}`);
+  document.getElementById('dash-avatar').textContent = initials(data.agente);
+  document.getElementById('dash-name').textContent   = data.agente;
+  document.getElementById('dash-meta').textContent   = `${data.supervisor||''} · ${data.equipo||''}`;
+  document.getElementById('dash-period').textContent = periodLabel(mes, parseInt(anio));
+  // Historical
+  const histSec = document.getElementById('hist-section');
+  if (data.historico && data.historico.length > 1) {
+    histSec.style.display = 'block';
+    renderHistChart(data.historico);
+  } else {
+    histSec.style.display = 'none';
+    destroyChart('hist');
+  }
+  renderKPICards(data.kpis, data.puntaje);
+  renderScoreCard(data.puntaje);
+  renderCharts(data.kpis, data.nps_line || []);
+  renderComments();
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active', b.dataset.filter==='all'));
+}
+
+// ── KPI CARDS ─────────────────────────────────────────────────────────────────
+
+const KPI_DEF = [
+  { key: 'atenciones',         label: 'Atenciones',         unit: '' },
+  { key: 'prom_chat_dia',      label: 'Prom. Chat/Día',     unit: '' },
+  { key: 'productividad',      label: 'Productividad',      unit: ' ch/h' },
+  { key: 'tmo',                label: 'TMO',                unit: ' min' },
+  { key: 'nps',                label: 'NPS',                unit: '%' },
+  { key: 'resolutividad',      label: 'Resolutividad',      unit: '%' },
+  { key: 'saludo_1min',        label: 'Saludo 1 Min',       unit: '%' },
+  { key: 'uso_resumen',        label: 'Uso Resumen',        unit: '%' },
+  { key: 'cierre_inactividad', label: 'Cierre Inactividad', unit: '%' },
+  { key: 'tiempo_activo',      label: 'Tiempo Activo',      unit: '%' },
+  { key: 'factor_servicio',    label: 'Factor Servicio',    unit: '%' },
+];
+
+// Construye mapa kpi → color usando cumpl_pct de las metas reales del ejecutivo.
+// cumpl >= 100 → verde, >= 85 → amarillo, < 85 → rojo.
+// Si el KPI no tiene meta definida, devuelve null y se usará el semáforo por defecto.
+// cumpl_pct >= 100 → verde (cumplió la meta)
+// cumpl_pct >=  85 → amarillo (cerca de la meta)
+// cumpl_pct <   85 → rojo (lejos de la meta)
+function colorPorMeta(puntaje) {
+  const map = {};
+  if (!puntaje) return map;
+  (puntaje.detalle || []).forEach(d => {
+    map[d.kpi] = d.cumpl_pct >= 99.5 ? 'green' : d.cumpl_pct >= 85 ? 'yellow' : 'red';
+  });
+  return map;
+}
+
+function renderKPICards(kpis, puntaje) {
+  const metaColor = colorPorMeta(puntaje);
+
+  // Construir mapa de pesos desde puntaje (detalle + pendientes)
+  const pesoMap = {};
+  if (puntaje) {
+    (puntaje.detalle   || []).forEach(d => { pesoMap[d.kpi] = d.peso; });
+    (puntaje.pendientes|| []).forEach(d => { pesoMap[d.kpi] = d.peso; });
+  }
+
+  // Ordenar: con meta primero (desc por peso), luego sin meta en orden original
+  const ordered = [...KPI_DEF].sort((a, b) => {
+    const pa = pesoMap[a.key], pb = pesoMap[b.key];
+    if (pa !== undefined && pb !== undefined) return pb - pa;
+    if (pa !== undefined) return -1;
+    if (pb !== undefined) return  1;
+    return 0;
+  });
+
+  document.getElementById('kpi-grid').innerHTML = ordered.map(({ key, label, unit }) => {
+    const v   = kpis[key];
+    const cls = (metaColor[key] !== undefined) ? metaColor[key] : semaphore(key, v);
+    const bw  = barWidth(key, v);
+    let display = '—';
+    if (v !== null && v !== undefined) {
+      if (unit === '%')          display = (v * 100).toFixed(1);
+      else if (key === 'atenciones') display = Math.round(v).toLocaleString();
+      else                       display = v.toFixed(1);
+    }
+    return `<div class="kpi-card">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-value ${cls}">${display}<span class="kpi-unit">${v!=null?unit:''}</span></div>
+      ${v!=null?`<div class="kpi-bar"><div class="kpi-bar-fill ${cls}" style="width:${bw}%"></div></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── SCORE CARD ────────────────────────────────────────────────────────────────
+
+function renderScoreCard(puntaje) {
+  const el = document.getElementById('score-section');
+  if (!puntaje) {
+    el.innerHTML = `<div class="score-section">
+      <div class="score-top"><span class="score-title">Puntaje Mensual</span></div>
+      <div class="empty-state" style="padding:16px 0">
+        Sin tipo asignado — contacta a tu supervisor para que te asigne un tipo de ejecutivo.
+      </div>
+    </div>`;
+    return;
+  }
+  const total = puntaje.total;
+  const cls   = total >= 85 ? 'green' : total >= 70 ? 'yellow' : 'red';
+  const pct   = Math.min(100, total);
+  const rows  = puntaje.detalle.map(d => {
+    const ptsCls = d.puntaje_kpi >= d.peso * 0.85 ? 'pts-green' : d.puntaje_kpi >= d.peso * 0.70 ? 'pts-yellow' : 'pts-red';
+    return `<tr>
+      <td>${KPI_LABELS[d.kpi] || d.kpi}</td>
+      <td>${fmtReal(d.kpi, d.real)}</td>
+      <td>${fmtReal(d.kpi, d.meta)}</td>
+      <td>${d.cumpl_pct}%</td>
+      <td>${d.peso}</td>
+      <td class="${ptsCls}">${d.puntaje_kpi.toFixed(1)}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<div class="score-section">
+    <div class="score-top">
+      <span class="score-title">Puntaje Mensual</span>
+      <span class="tipo-badge">${esc(puntaje.tipo)}</span>
+    </div>
+    <div class="score-top" style="margin-bottom:12px">
+      <span class="score-num ${cls}">${total}<span class="score-max"> / 100 pts</span></span>
+    </div>
+    <div class="score-bar"><div class="score-bar-fill" style="width:${pct}%;background:var(--${cls})"></div></div>
+    <table class="score-table">
+      <thead><tr><th>KPI</th><th>Real</th><th>Meta</th><th>Cumpl%</th><th>Peso</th><th>Pts</th></tr></thead>
+      <tbody>
+        ${rows}
+        ${(puntaje.pendientes || []).map(p => `<tr>
+          <td>${KPI_LABELS[p.kpi] || p.kpi}</td>
+          <td style="color:var(--muted)">—</td>
+          <td>${fmtReal(p.kpi, p.meta)}</td>
+          <td style="color:var(--muted)">—</td>
+          <td>${p.peso}</td>
+          <td class="pts-muted" style="font-style:italic">Pendiente</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+
+const DARK = { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } };
+
+function renderCharts(kpis, npsLine) {
+  destroyChart('npsDonut');
+  const p = kpis.promotor||0, n = kpis.neutro||0, d = kpis.detractor||0;
+  charts.npsDonut = new Chart(document.getElementById('chart-nps-donut').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels: ['Promotores','Neutros','Detractores'], datasets: [{ data:[p,n,d], backgroundColor:['#3fb950','#e3b341','#f85149'], borderWidth:0 }] },
+    options: { cutout:'60%', plugins:{ legend:{ position:'bottom', labels:{ color:'#c9d1d9', font:{size:11}, padding:12 } } } }
+  });
+
+  destroyChart('resDonut');
+  const rv = kpis.resolutivo||0, nrv = kpis.no_resolutivo||0;
+  charts.resDonut = new Chart(document.getElementById('chart-res-donut').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels: ['Resolutivos','No Resolutivos'], datasets: [{ data:[rv,nrv], backgroundColor:['#3fb950','#f85149'], borderWidth:0 }] },
+    options: { cutout:'60%', plugins:{ legend:{ position:'bottom', labels:{ color:'#c9d1d9', font:{size:11}, padding:12 } } } }
+  });
+
+  destroyChart('npsLine');
+  charts.npsLine = new Chart(document.getElementById('chart-nps-line').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: npsLine.map(d => `Día ${d.dia}`),
+      datasets: [{ label:'NPS promedio', data: npsLine.map(d=>d.nps_avg), borderColor:'#58a6ff', backgroundColor:'rgba(88,166,255,.1)', tension:0.3, fill:true, pointRadius:4 }]
+    },
+    options: {
+      scales: {
+        x: { ...DARK },
+        y: { min:0, max:10, ticks:{...DARK.ticks, stepSize:2}, grid:DARK.grid }
+      },
+      plugins: { legend:{ display:false } }
+    }
+  });
+}
+
+function renderHistChart(historico) {
+  destroyChart('hist');
+  const labels = historico.map(h => `${h.mes} ${String(h.anio).slice(2)}`);
+  charts.hist = new Chart(document.getElementById('chart-hist').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'NPS', yAxisID: 'y',
+          data: historico.map(h => h.nps !== null ? +(h.nps*100).toFixed(1) : null),
+          borderColor: '#58a6ff', backgroundColor: 'transparent', tension:0.3, pointRadius:4, spanGaps:true,
+        },
+        {
+          label: 'Productividad (ch/h)', yAxisID: 'y2',
+          data: historico.map(h => h.productividad !== null ? +h.productividad.toFixed(2) : null),
+          borderColor: '#3fb950', backgroundColor: 'transparent', tension:0.3, pointRadius:4, spanGaps:true,
+        },
+        {
+          label: 'Resolutividad', yAxisID: 'y',
+          data: historico.map(h => h.resolutividad !== null ? +(h.resolutividad*100).toFixed(1) : null),
+          borderColor: '#bc8cff', backgroundColor: 'transparent', tension:0.3, pointRadius:4, spanGaps:true,
+        },
+      ]
+    },
+    options: {
+      scales: {
+        x:  { ...DARK },
+        y:  { position:'left',  min:0, max:100, ticks:{...DARK.ticks, callback:v=>v+'%'}, grid:DARK.grid, title:{display:true, text:'%', color:'#8b949e'} },
+        y2: { position:'right', min:0, max:15,  ticks:{...DARK.ticks}, grid:{drawOnChartArea:false}, title:{display:true, text:'ch/h', color:'#8b949e'} },
+      },
+      plugins: { legend:{ position:'top', labels:{ color:'#c9d1d9', font:{size:12}, padding:16 } } }
+    }
+  });
+}
+
+// ── COMMENTS ──────────────────────────────────────────────────────────────────
+
+function setCommentFilter(filter, btn) {
+  state.commentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderComments();
+}
+
+function renderComments() {
+  const list  = document.getElementById('comments-list');
+  const shown = state.commentFilter === 'all' ? state.allComments : state.allComments.filter(c => c.tipo === state.commentFilter);
+  if (!shown.length) { list.innerHTML = '<div class="empty-state">No hay comentarios para este filtro.</div>'; return; }
+  list.innerHTML = shown.map(c => {
+    const cls = (c.tipo||'').toLowerCase();
+    return `<div class="comment-card">
+      <div class="comment-score ${cls}">${c.nps!==null?c.nps:'?'}</div>
+      <div class="comment-body">
+        <div class="comment-meta">
+          ${c.dia?`<span class="comment-day">Día ${c.dia}</span>`:''}
+          <span class="badge badge-${cls==='promotor'?'green':cls==='neutro'?'yellow':'red'}">${esc(c.tipo||'')}</span>
+          ${c.resolutividad?`<span class="comment-tag">${esc(c.resolutividad)}</span>`:''}
+        </div>
+        <div class="comment-text">${esc(c.opinion)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────────────
+
+document.querySelectorAll('#ranking-table thead th').forEach(th => th.addEventListener('click', () => sortBy(th.dataset.key)));
+document.getElementById('ranking-filter').addEventListener('input', applyFilter);
+window.addEventListener('popstate', () => {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('agente')) showDashboard(p.get('agente'), p.get('mes')||state.currentMes, parseInt(p.get('anio')||state.currentAnio));
+  else showHome();
+});
+
+init();
+</script>
+</body>
+</html>

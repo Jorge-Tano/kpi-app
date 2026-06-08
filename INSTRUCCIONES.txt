@@ -1,0 +1,73 @@
+INSTRUCCIONES DE INSTALACIÓN Y USO
+===================================
+
+REQUISITOS PREVIOS
+------------------
+- Python 3.8 o superior instalado
+- pip (gestor de paquetes de Python)
+
+INSTALACIÓN
+-----------
+1. Abre una terminal (CMD, PowerShell o Terminal)
+2. Navega a la carpeta del proyecto:
+      cd kpi-app
+
+3. Instala las dependencias (solo la primera vez):
+      pip install -r requirements.txt
+
+INICIAR EL SERVIDOR
+-------------------
+Desde la carpeta kpi-app/, ejecuta:
+      python app.py
+
+Verás un mensaje similar a:
+      * Running on http://0.0.0.0:5000
+
+Deja la terminal abierta mientras usas la aplicación.
+Para detenerla, presiona Ctrl+C.
+
+ACCESO A LAS VISTAS
+-------------------
+Vista Ejecutivos (búsqueda y dashboard individual):
+      http://localhost:5000/
+
+Vista Supervisor (carga de archivos y comparativa de equipo):
+      http://localhost:5000/supervisor
+
+PRIMERA VEZ — CARGA DE DATOS
+-----------------------------
+1. Ve a http://localhost:5000/supervisor
+2. En la sección "Indicadores Acumulados", arrastra el Excel o haz clic
+   en "Seleccionar archivo" y elige el archivo indicadores*.xlsx
+3. Espera a que aparezca el resumen (mes detectado, cantidad de agentes)
+4. Opcionalmente, carga también el Excel de Detalle NPS en su sección
+5. Ve a http://localhost:5000/ — ya verás el ranking de ejecutivos
+
+CARGA DE ARCHIVOS
+-----------------
+- Los archivos se suben directamente desde el navegador en /supervisor
+- NO es necesario copiar archivos manualmente a la carpeta data/
+- Solo se aceptan archivos .xlsx
+- El sistema detecta automáticamente el mes y año del archivo
+
+HISTORIAL DE MESES
+------------------
+La aplicación soporta múltiples meses cargados simultáneamente:
+- Al cargar un Excel, el sistema detecta el período automáticamente
+- Si ya hay datos para ese período, pide confirmación antes de reemplazar
+- Los datos de otros meses se preservan intactos
+- Usa el selector de período en la barra superior para navegar entre meses
+
+CARPETA data/
+-------------
+La carpeta data/ se usa como almacenamiento temporal de los archivos
+subidos. Los datos se guardan en la base de datos kpi.db (SQLite).
+No es necesario manipular estos archivos directamente.
+
+SOLUCIÓN DE PROBLEMAS
+---------------------
+- Puerto en uso: si el 5000 está ocupado, edita app.py y cambia port=5000
+- Archivo no reconocido: verifica que sea un .xlsx y tenga la hoja "Export"
+- Mes no detectado: el texto de filtros al final del Excel debe contener
+  el nombre del mes y el año (ej: "mayo 2026" o "may 2026")
+- La DB se crea automáticamente como kpi.db al primer inicio
